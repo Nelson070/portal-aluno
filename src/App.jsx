@@ -102,7 +102,7 @@ export default function App() {
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-3">
               <div className="text-right hidden sm:block">
-                <p className="text-sm font-medium text-slate-800">{isTutor ? 'Sgt. Silva (Tutor)' : 'Lucas Alencar (Aluno)'}</p>
+                <p className="text-sm font-medium text-slate-800">{isTutor ? '*** (Tutor)' : 'Lucas Alencar (Aluno)'}</p>
                 <p className="text-xs text-slate-500">{isTutor ? 'Administrador' : 'Turma Alfa - PMMA'}</p>
               </div>
               <div className={`h-10 w-10 rounded-full text-white flex items-center justify-center font-bold shadow-md ${themeColor}`}>
@@ -363,7 +363,7 @@ export default function App() {
                     <div className="flex-1">
                       <span className="text-[10px] font-bold bg-blue-100 text-blue-700 px-2 py-0.5 rounded uppercase">Aula</span>
                       <h4 className="font-bold text-slate-800 text-base mt-1">Aula 01 - Inquérito Policial Militar</h4>
-                      <p className="text-slate-500 text-xs mt-0.5">MP4 • Gravada pelo Sgt. Silva</p>
+                      <p className="text-slate-500 text-xs mt-0.5">MP4 • Gravada pelo ***</p>
                       {/* Abre modal de vídeo */}
                       <button onClick={() => setIsVideoModalOpen(true)} className="mt-3 flex items-center gap-1.5 text-xs text-emerald-600 font-bold hover:underline">
                         Assistir Aula <ExternalLink size={14} />
