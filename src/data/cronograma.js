@@ -1,0 +1,47 @@
+export const cronogramasIniciais = {
+  lucas: [
+    { dia: 'Segunda-feira', materia: 'Direito Constitucional (Lucas)', meta: 'Foco em Direitos Individuais (Art. 5º) + 40 questões banca FGV.' },
+    { dia: 'Terça-feira', materia: 'Língua Portuguesa', meta: 'Interpretação de Texto Avançada e Tipologia Textual.' },
+    { dia: 'Quarta-feira', materia: 'Direito Penal Militar', meta: 'Crimes contra o serviço militar e o dever militar.' },
+    { dia: 'Quinta-feira', materia: 'Raciocínio Lógico', meta: 'Revisão de Proposições e início de Equivalências.' },
+    { dia: 'Sexta-feira', materia: 'História do Maranhão', meta: 'Leitura da Apostila 01 - Período Colonial.' },
+    { dia: 'Sábado', materia: 'Simulado focado em PM-MA', meta: 'Realizar Simulado Geral 02 na plataforma às 13:00.' },
+    { dia: 'Domingo', materia: 'Treino de TAF', meta: 'Corrida de 2.400m em pista + barra fixa.' },
+  ],
+  carlos: [
+    { dia: 'Segunda-feira', materia: 'Língua Portuguesa (Carlos)', meta: 'Reforço básico: Sintaxe, Oração Coordenada e Subordinada.' },
+    { dia: 'Terça-feira', materia: 'Direito Constitucional', meta: 'Artigos 1º ao 4º da CF + 20 questões comentadas.' },
+    { dia: 'Quarta-feira', materia: 'Raciocínio Lógico', meta: 'Negação de Proposições Simples e Compostas.' },
+    { dia: 'Quinta-feira', materia: 'Direito Penal Militar', meta: 'Conceito de crime militar e aplicação da lei penal militar.' },
+    { dia: 'Sexta-feira', materia: 'Geografia do Maranhão', meta: 'Clima e relevo do estado - foco no edital.' },
+    { dia: 'Sábado', materia: 'Simulado Parcial', meta: 'Resolver 30 questões de peso 2 para análise de pontos fracos.' },
+    { dia: 'Domingo', materia: 'Descanso Total', meta: 'Recuperação mental para iniciar a próxima meta.' },
+  ],
+  fernanda: [
+    { dia: 'Segunda-feira', materia: 'Direito Penal Militar (Fernanda)', meta: 'Avançado: Penas principais e acessórias no CPM + 50 questões.' },
+    { dia: 'Terça-feira', materia: 'Direito Constitucional', meta: 'Organização do Estado e Segurança Pública (Art. 144).' },
+    { dia: 'Quarta-feira', materia: 'Língua Portuguesa', meta: 'Crase e Regência Verbal - os pontos que mais reprovam.' },
+    { dia: 'Quinta-feira', materia: 'Raciocínio Lógico', meta: 'Análise Combinatória e Probabilidade avançada.' },
+    { dia: 'Sexta-feira', materia: 'Legislação Institucional', meta: 'Estatuto dos Policiais Militares do Maranhão.' },
+    { dia: 'Sábado', materia: 'Simulado Completo CFO', meta: 'Simulado padrão Oficial PM - 5 horas de duração.' },
+    { dia: 'Domingo', materia: 'TAF Avançado', meta: 'Simulado do TAF real: cronometrar corrida e contar barras.' },
+  ],
+  roberto: [
+    { dia: 'Segunda-feira', materia: 'Raciocínio Lógico (Roberto)', meta: 'Do zero: Diagramas lógicos e conjuntos numéricos + 15 exercícios.' },
+    { dia: 'Terça-feira', materia: 'Língua Portuguesa', meta: 'Ortografia oficial e acentuação gráfica.' },
+    { dia: 'Quarta-feira', materia: 'Direito Constitucional', meta: 'Direitos Sociais e Nacionalidade.' },
+    { dia: 'Quinta-feira', materia: 'Direito Penal Militar', meta: 'Leitura seca do Código Penal Militar (Art. 1º ao 9º).' },
+    { dia: 'Sexta-feira', materia: 'História Regional', meta: 'Revolta de Beckman e Balaiada.' },
+    { dia: 'Sábado', materia: 'Revisão de Erros', meta: 'Refazer todas as questões que errou durante a semana.' },
+    { dia: 'Domingo', materia: 'Caminhada / Cardio', meta: '30 minutos de caminhada leve para condicionamento.' },
+  ],
+  ana: [
+    { dia: 'Segunda-feira', materia: 'Língua Portuguesa (Ana)', meta: 'Morfologia: Classes de palavras (Verbo e Pronome).' },
+    { dia: 'Terça-feira', materia: 'Direito Penal Militar', meta: 'Lugar e tempo do crime - Teoria da Atividade e Ubiquidade.' },
+    { dia: 'Quarta-feira', materia: 'Direito Constitucional', meta: 'Remédios Constitucionais (Habeas Corpus, Mandado de Segurança).' },
+    { dia: 'Quinta-feira', materia: 'Raciocínio Lógico', meta: 'Lógica de argumentação e verdades/mentiras.' },
+    { dia: 'Sexta-feira', materia: 'Legislação Especial', meta: 'Lei de Abuso de Autoridade aplicada à atividade policial.' },
+    { dia: 'Sábado', materia: 'Simulado Geral', meta: 'Resolver Simulado 02 focado na banca da PM.' },
+    { dia: 'Domingo', materia: 'Corrida TAF', meta: 'Corrida de 12 minutos - buscar bater os 2.000m.' },
+  ]
+};
