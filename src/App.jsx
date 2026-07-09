@@ -4,7 +4,8 @@ import CronogramaTutor from './screens/CronogramaTutor';
 import AulasAluno from './screens/AulasAluno';
 import Dashboard from './screens/Dashboard';
 import CentralRedacoes from './screens/CentralRedacoes';
-import EvolucaoSimulados from './screens/EvolucaoSimulados'; 
+import EvolucaoSimulados from './screens/EvolucaoSimulados';
+import PublicacoesTutor from './screens/PublicacoesTutor';
 
 import { 
   LayoutDashboard, Users, FilePlus, CheckSquare, 
@@ -336,8 +337,13 @@ export default function App() {
               />
             )}
 
-            {isTutor && activeTab === 'Publicações' && <div className="bg-white p-6 rounded-xl text-center text-slate-400">Módulo de Upload operacional.</div>}
-
+            {isTutor && activeTab === 'Publicações' && (
+  <PublicacoesTutor 
+    conteudosPublicados={conteudosPublicados}
+    setConteudosPublicados={setConteudosPublicados}
+    modulosUnicos={modulosUnicos}
+  />
+)}
             {/* ==================== SEÇÃO INTERNA DO ALUNO ==================== */}
             {!isTutor && activeTab === 'Início' && (
               <div className="bg-gradient-to-r from-slate-800 to-slate-900 text-white p-6 rounded-2xl shadow-md border border-slate-700">
