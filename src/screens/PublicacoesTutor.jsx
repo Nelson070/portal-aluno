@@ -2,6 +2,14 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { Video, FileText, Plus, Trash2 } from 'lucide-react';
 
+// Função para sanitizar e remover acentos/caracteres especiais do nome do arquivo
+const sanitizeFileName = (fileName) => {
+  return fileName
+    .normalize('NFD') // Decompõe caracteres acentuados (ex: á -> a + ´)
+    .replace(/[\u0300-\u036f]/g, '') // Remove os acentos
+    .replace(/[^a-zA-Z0-9.-]/g, '_'); // Substitui caracteres especiais por _
+};
+
 export default function PublicacoesTutor({
   conteudosPublicados,
   setConteudosPublicados,
@@ -11,11 +19,12 @@ export default function PublicacoesTutor({
   const [novoModulo, setNovoModulo] = useState('');
   const [titulo, setTitulo] = useState('');
   const [tipo, setTipo] = useState('Videoaula / Live gravada');
-  const [videoUrl, setVideoUrl] = useState(''); // <-- Novo estado para o Link do YouTube
+  const [videoUrl, setVideoUrl] = useState('');
   const [arquivo, setArquivo] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const API_URL = 'http://localhost:5000/api';
+  // URL do Backend no Render em Produção
+  const API_URL = import.meta.env.VITE_API_URL || 'https://comando-mental-backend.onrender.com/api';
 
   const handlePublicar = async (e) => {
     e.preventDefault();
@@ -32,10 +41,13 @@ export default function PublicacoesTutor({
       formData.append('modulo', moduloFinal);
       formData.append('titulo', titulo.trim());
       formData.append('tipo', tipo);
-      formData.append('video_url', videoUrl.trim()); // <-- Envia o link do YouTube
+      formData.append('video_url', videoUrl.trim());
 
       if (arquivo) {
-        formData.append('arquivo', arquivo);
+        // Higieniza o nome do arquivo antes de enviar para o backend/Supabase
+        const cleanName = sanitizeFileName(arquivo.name);
+        const arquivoLimpo = new File([arquivo], cleanName, { type: arquivo.type });
+        formData.append('arquivo', arquivoLimpo);
       }
 
       const response = await axios.post(`${API_URL}/conteudos`, formData, {
@@ -131,7 +143,6 @@ export default function PublicacoesTutor({
             </select>
           </div>
 
-          {/* NOVO CAMPO: LINK DO YOUTUBE */}
           <div>
             <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Link do Vídeo no YouTube (Não Listado)</label>
             <input
@@ -143,7 +154,6 @@ export default function PublicacoesTutor({
             />
           </div>
 
-          {/* ANEXO DE PDF / MATERIAL COMPLEMENTAR LEVE */}
           <div>
             <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Anexar PDF de Apoio (Opcional - máx 50MB)</label>
             <input
@@ -163,7 +173,6 @@ export default function PublicacoesTutor({
         </form>
       </div>
 
-      {/* LISTA DE CONTEÚDOS JÁ PUBLICADOS */}
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
         <h4 className="font-bold text-slate-800 text-base mb-4">Grade de Conteúdos Liberados</h4>
         <div className="space-y-3">
