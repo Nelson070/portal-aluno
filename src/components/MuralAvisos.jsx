@@ -1,29 +1,67 @@
 import React, { useState } from 'react';
+import axios from 'axios';
 import { Megaphone, Trash2, Clock, User } from 'lucide-react';
+
+const API_URL = 'http://localhost:5000/api';
 
 export default function MuralAvisos({ role, avisos, setAvisos }) {
   const [novoAviso, setNovoAviso] = useState('');
   const [categoria, setCategoria] = useState('Geral');
 
-  const handlePublicar = () => {
-    if (!novoAviso.trim()) return alert('Digite o conteúdo do aviso!');
-
-    const novo = {
-      id: Date.now(),
-      texto: novoAviso,
-      categoria: categoria,
-      data: new Date().toLocaleDateString('pt-BR'),
-      autor: 'Tutor'
-    };
-
-    setAvisos([novo, ...avisos]);
-    setNovoAviso('');
-    alert('Aviso publicado no mural dos alunos!');
+  // --- INTERMEDIÁRIO DE FORMATAÇÃO DE DATA (CORRIGIDO) ---
+  const formatarData = (stringData) => {
+    if (!stringData) return new Date().toLocaleDateString('pt-BR');
+    try {
+      // Cria o objeto de data a partir da string enviada pelo Supabase
+      const dataObj = new Date(stringData);
+      
+      // Se a data for inválida (ex: uma string corrompida), joga a data atual como fallback
+      if (isNaN(dataObj.getTime())) {
+        return new Date().toLocaleDateString('pt-BR');
+      }
+      
+      return dataObj.toLocaleDateString('pt-BR');
+    } catch {
+      return new Date().toLocaleDateString('pt-BR');
+    }
   };
 
-  const handleDeletar = (id) => {
+  // --- POST: SALVAR AVISO NO SUPABASE VIA BACKEND ---
+  const handlePublicar = async () => {
+    if (!novoAviso.trim()) return alert('Digite o conteúdo do aviso!');
+
+    try {
+      const payload = {
+        texto: novoAviso.trim(),
+        categoria: categoria,
+        autor: 'Tutor'
+      };
+
+      const response = await axios.post(`${API_URL}/avisos`, payload);
+
+      // Injeta o novo objeto retornado do banco de dados no topo da lista
+      setAvisos([response.data, ...avisos]);
+      setNovoAviso('');
+      alert('Aviso publicado e gravado no banco de dados!');
+    } catch (error) {
+      console.error('Erro ao salvar aviso:', error);
+      alert('Falha ao registrar o aviso no banco de dados. O backend está online?');
+    }
+  };
+
+  // --- DELETE: REMOVER AVISO DO SUPABASE VIA BACKEND ---
+  const handleDeletar = async (id) => {
     if (confirm('Deseja remover este aviso do mural?')) {
-      setAvisos(avisos.filter(a => a.id !== id));
+      try {
+        // Envia a instrução de exclusão para a API
+        await axios.delete(`${API_URL}/avisos/${id}`);
+
+        // Remove do estado visual instantaneamente
+        setAvisos(avisos.filter(a => a.id !== id));
+      } catch (error) {
+        console.error('Erro ao deletar aviso:', error);
+        alert('Não foi possível remover o aviso do servidor.');
+      }
     }
   };
 
@@ -73,23 +111,24 @@ export default function MuralAvisos({ role, avisos, setAvisos }) {
         </div>
       )}
 
-      {/* LISTAGEM DOS AVISOS (Comum para os dois) */}
+      {/* LISTAGEM DOS AVISOS */}
       <div className="space-y-3">
         {avisos.length === 0 ? (
           <p className="text-xs text-slate-400 text-center py-4">Nenhum aviso ou instrução no mural por enquanto.</p>
         ) : (
-          avisos.map((aviso) => (
-            <div key={aviso.id} className="p-4 bg-white border border-slate-100 rounded-xl shadow-sm hover:shadow-md transition-shadow flex justify-between items-start gap-4 animate-in fade-in-50 duration-200">
+          avisos.map((aviso, index) => (
+            /* CORREÇÃO DA KEY UNIQUE: usando o id do banco ou o index como último recurso */
+            <div key={aviso.id || index} className="p-4 bg-white border border-slate-100 rounded-xl shadow-sm hover:shadow-md transition-shadow flex justify-between items-start gap-4 animate-in fade-in-50 duration-200">
               <div className="space-y-2 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getBadgeColor(aviso.categoria)}`}>
-                    {aviso.categoria.toUpperCase()}
+                    {(aviso.categoria || 'Geral').toUpperCase()}
                   </span>
                   <span className="text-[11px] text-slate-400 flex items-center gap-1">
-                    <Clock size={12} /> {aviso.data}
+                    <Clock size={12} /> {formatarData(aviso.created_at || aviso.data)}
                   </span>
                   <span className="text-[11px] text-slate-400 flex items-center gap-1 font-medium">
-                    <User size={12} /> Por: {aviso.autor}
+                    <User size={12} /> Por: {aviso.autor || 'Tutor'}
                   </span>
                 </div>
                 <p className="text-sm font-medium text-slate-700 leading-relaxed">{aviso.texto}</p>

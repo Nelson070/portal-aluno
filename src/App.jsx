@@ -1,99 +1,35 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
 import logoImg from './assets/logo.png';
 import CronogramaTutor from './screens/CronogramaTutor';
 import AulasAluno from './screens/AulasAluno';
-import Dashboard from './screens/Dashboard';
 import CentralRedacoes from './screens/CentralRedacoes';
 import EvolucaoSimulados from './screens/EvolucaoSimulados';
-import PublicacoesTutor from './screens/PublicacoesTutor';
+import PublicacoesTutor from './screens/Publicacoestutor';
+import MuralAvisos from './components/MuralAvisos';
 
 import { 
   LayoutDashboard, Users, FilePlus, CheckSquare, 
-  BookOpen, Menu, X, Upload, Video, Megaphone, Calendar, LogOut, Lock, User
+  BookOpen, Menu, X, Video, Megaphone, Calendar, LogOut, Lock, User, Trophy
 } from 'lucide-react';
 
+const API_URL = 'https://comando-mental-backend.onrender.com/api';
+
 export default function App() {
-  // --- ESTADOS DE AUTENTICAÇÃO E SESSÃO ---
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [currentUser, setCurrentUser] = useState(null); 
   const [activeTab, setActiveTab] = useState('Dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
-  // Form de Login
   const [loginUsername, setLoginUsername] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
 
-  // --- BANCO DE DADOS DE USUÁRIOS COMPARTILHADO (PRODUÇÃO COM HISTÓRICO DE SIMULADOS) ---
-  const [alunos, setAlunos] = useState([
-    { id: 'lucas', nome: 'Lucas Alencar', usuario: 'lucas', senha: '123', status: 'Focado', simulados: [62, 68, 75, 82] },
-    { id: 'carlos', nome: 'Carlos Eduardo', usuario: 'carlos', senha: '123', status: 'Evoluindo', simulados: [55, 60, 64, 75] },
-    { id: 'fernanda', nome: 'Fernanda Lima', usuario: 'fernanda', senha: '123', status: 'Excelente', simulados: [78, 82, 85, 88] },
-    { id: 'roberto', nome: 'Roberto Alves', usuario: 'roberto', senha: '123', status: 'Alerta', simulados: [50, 48, 58, 64] },
-    { id: 'ana', nome: 'Ana Clara', usuario: 'ana', senha: '123', status: 'Constante', simulados: [70, 72, 75, 79] }
-  ]);
-
-  // --- BANCO DE DADOS DE CRONOGRAMAS COMPARTILHADO ---
-  const [cronogramas, setCronogramas] = useState({
-    lucas: [
-      { dia: 'Segunda-feira', materia: 'Direito Constitucional (Lucas)', meta: 'Foco em Direitos Individuais (Art. 5º) + 40 questões banca FGV.', concluida: false },
-      { dia: 'Terça-feira', materia: 'Língua Portuguesa', meta: 'Interpretação de Texto Avançada e Tipologia Textual.', concluida: false },
-      { dia: 'Quarta-feira', materia: 'Direito Penal Militar', meta: 'Crimes contra o serviço militar e o dever militar.', concluida: false },
-      { dia: 'Quinta-feira', materia: 'Raciocínio Lógico', meta: 'Revisão de Proposições e início de Equivalências.', concluida: false },
-      { dia: 'Sexta-feira', materia: 'História do Maranhão', meta: 'Leitura da Apostila 01 - Período Colonial.', concluida: false },
-      { dia: 'Sábado', materia: 'Simulado focado em PM-MA', meta: 'Realizar Simulado Geral 02 na plataforma às 13:00.', concluida: false },
-      { dia: 'Domingo', materia: 'Treino de TAF', meta: 'Corrida de 2.400m em pista + barra fixa.', concluida: false },
-    ],
-    carlos: [
-      { dia: 'Segunda-feira', materia: 'Língua Portuguesa (Carlos)', meta: 'Reforço básico: Sintaxe, Oração Coordenada e Subordinada.', concluida: false },
-      { dia: 'Terça-feira', materia: 'Direito Constitucional', meta: 'Artigos 1º ao 4º da CF + 20 questões comentadas.', concluida: false },
-      { dia: 'Quarta-feira', materia: 'Raciocínio Lógico', meta: 'Negação de Proposições Simples e Compostas.', concluida: false },
-      { dia: 'Quinta-feira', materia: 'Direito Penal Militar', meta: 'Conceito de crime militar e aplicação da lei penal militar.', concluida: false },
-      { dia: 'Sexta-feira', materia: 'Geografia do Maranhão', meta: 'Clima e relevo do estado - foco no edital.', concluida: false },
-      { dia: 'Sábado', materia: 'Simulado Parcial', meta: 'Resolver 30 questões de peso 2 para análise de pontos fracos.', concluida: false },
-      { dia: 'Domingo', materia: 'Descanso Total', meta: 'Recuperação mental para iniciar a próxima meta.', concluida: false },
-    ],
-    fernanda: [
-      { dia: 'Segunda-feira', materia: 'Direito Penal Militar (Fernanda)', meta: 'Avançado: Penas principais...', concluida: false },
-      { dia: 'Terça-feira', materia: 'Direito Constitucional', meta: 'Organização do Estado...', concluida: false },
-      { dia: 'Quarta-feira', materia: 'Língua Portuguesa', meta: 'Crase e Regência...', concluida: false },
-      { dia: 'Quinta-feira', materia: 'Raciocínio Lógico', meta: 'Análise Combinatória...', concluida: false },
-      { dia: 'Sexta-feira', materia: 'Legislação Institucional', meta: 'Estatuto dos PMs...', concluida: false },
-      { dia: 'Sábado', materia: 'Simulado Completo', meta: 'Padrão Oficial...', concluida: false },
-      { dia: 'Domingo', materia: 'TAF Avançado', meta: 'Simulado TAF...', concluida: false },
-    ],
-    roberto: [
-      { dia: 'Segunda-feira', materia: 'Raciocínio Lógico (Roberto)', meta: 'Do zero...', concluida: false },
-      { dia: 'Terça-feira', materia: 'Língua Portuguesa', meta: 'Ortografia...', concluida: false },
-      { dia: 'Quarta-feira', materia: 'Direito Constitucional', meta: 'Direitos Sociais...', concluida: false },
-      { dia: 'Quinta-feira', materia: 'Direito Penal Militar', meta: 'Leitura seca...', concluida: false },
-      { dia: 'Sexta-feira', materia: 'História Regional', meta: 'Revolta de Beckman...', concluida: false },
-      { dia: 'Sábado', materia: 'Revisão de Erros', meta: 'Refazer questões...', concluida: false },
-      { dia: 'Domingo', materia: 'Caminhada', meta: 'Cardio leve...', concluida: false },
-    ],
-    ana: [
-      { dia: 'Segunda-feira', materia: 'Língua Portuguesa (Ana)', meta: 'Morfologia...', concluida: false },
-      { dia: 'Terça-feira', materia: 'Direito Penal Militar', meta: 'Lugar do crime...', concluida: false },
-      { dia: 'Quarta-feira', materia: 'Direito Constitucional', meta: 'Remédios Constitucionais...', concluida: false },
-      { dia: 'Quinta-feira', materia: 'Raciocínio Lógico', meta: 'Lógica de argumentação...', concluida: false },
-      { dia: 'Sexta-feira', materia: 'Legislação Especial', meta: 'Abuso de autoridade...', concluida: false },
-      { dia: 'Sábado', materia: 'Simulado Geral', meta: 'Resolver simulado...', concluida: false },
-      { dia: 'Domingo', materia: 'Corrida TAF', meta: 'Corrida de 12min...', concluida: false },
-    ]
-  });
-
-  const [selectedAlunoId, setSelectedAlunoId] = useState('lucas');
-
-  // Banco de Dados de Módulos
-  const [conteudosPublicados, setConteudosPublicados] = useState([
-    { modulo: 'Módulo 01 - Introdução e Roteiro', titulo: 'Aula 01 - Como Estudar para a PM (Sgt. Silva)', tipo: 'Videoaula', anexoNome: 'cronograma_vertical_pm.pdf' },
-    { modulo: 'Módulo 02 - Direito Constitucional', titulo: 'Aula 01 - Direitos Individuais e Coletivos (Art. 5º)', tipo: 'Videoaula', anexoNome: 'resumo_art5_esquematizado.pdf' },
-  ]);
-
-  // --- NOVO BANCO DE DADOS DE REDAÇÕES (ESTADO COMPARTILHADO) ---
-  const [redacoes, setRedacoes] = useState([
-    { id: 1, alunoId: 'lucas', alunoNome: 'Lucas Alencar', tema: 'A Crise do Sistema Penitenciário Brasileiro', status: 'Corrigido', arquivo: 'redacao_lucas_v1.pdf', nota: '9.2', feedback: 'Excelente introdução e repertório sócio-cultural. Atenção apenas à concordância nominal no 3º parágrafo.' },
-    { id: 2, alunoId: 'carlos', alunoNome: 'Carlos Eduardo', tema: 'A Crise do Sistema Penitenciário Brasileiro', status: 'Aguardando Correção', arquivo: 'redacao_carlos_final.pdf', nota: '', feedback: '' }
-  ]);
+  const [alunos, setAlunos] = useState([]);
+  const [cronogramas, setCronogramas] = useState({});
+  const [selectedAlunoId, setSelectedAlunoId] = useState('');
+  const [conteudosPublicados, setConteudosPublicados] = useState([]);
+  const [redacoes, setRedacoes] = useState([]);
+  const [avisos, setAvisos] = useState([]);
 
   const [inputTemaSelecionado, setInputTemaSelecionado] = useState('A Crise do Sistema Penitenciário Brasileiro');
   const [inputArquivoNome, setInputArquivoNome] = useState('');
@@ -102,65 +38,145 @@ export default function App() {
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
   const [currentVideoTitle, setCurrentVideoTitle] = useState('');
 
-  // --- LÓGICA: ALTERNAR STATUS DA META DO ALUNO (CHECKLIST) ---
-  const handleToggleMeta = (alunoId, dia) => {
-    const cronogramaAlterado = cronogramas[alunoId].map(item => {
-      if (item.dia === dia) {
-        return { ...item, concluida: !item.concluida };
-      }
-      return item;
-    });
+  useEffect(() => {
+    fetchAvisos();
+    fetchConteudos();
+  }, []);
 
-    setCronogramas({
-      ...cronogramas,
-      [alunoId]: cronogramaAlterado
-    });
+  useEffect(() => {
+    if (isAuthenticated) {
+      if (currentUser?.role === 'tutor') {
+        fetchDadosTutor();
+      } else {
+        fetchDadosAluno();
+      }
+    }
+  }, [isAuthenticated, currentUser]);
+
+  const fetchAvisos = async () => {
+    try {
+      const response = await axios.get(`${API_URL}/avisos`);
+      setAvisos(response.data);
+    } catch (error) {
+      console.error("Erro ao buscar avisos:", error);
+    }
   };
 
-  // --- LÓGICA: TUTOR LANÇAR NOVA NOTA DE SIMULADO ---
-  const handleLancarSimulado = (alunoId) => {
+  const fetchConteudos = async () => {
+    try {
+      const response = await axios.get(`${API_URL}/conteudos`);
+      setConteudosPublicados(response.data);
+    } catch (error) {
+      console.error("Erro ao buscar conteúdos:", error);
+    }
+  };
+
+  const fetchDadosTutor = async () => {
+    try {
+      const resAlunos = await axios.get(`${API_URL}/alunos`);
+      setAlunos(resAlunos.data);
+      if (resAlunos.data.length > 0) setSelectedAlunoId(resAlunos.data[0].id);
+
+      const resRedacoes = await axios.get(`${API_URL}/redacoes`);
+      setRedacoes(resRedacoes.data);
+    } catch (error) {
+      console.error("Erro ao carregar dados do tutor:", error);
+    }
+  };
+
+  const fetchDadosAluno = async () => {
+    try {
+      const resCronograma = await axios.get(`${API_URL}/cronogramas/${currentUser.id}`);
+      setCronogramas(prev => ({ ...prev, [currentUser.id]: resCronograma.data }));
+
+      const resRedacoes = await axios.get(`${API_URL}/redacoes/${currentUser.id}`);
+      setRedacoes(resRedacoes.data);
+    } catch (error) {
+      console.error("Erro ao carregar dados do aluno:", error);
+    }
+  };
+
+  const handleCadastrarAluno = async (dadosNovoAluno) => {
+    try {
+      const response = await axios.post(`${API_URL}/auth/cadastro-aluno`, dadosNovoAluno);
+      setAlunos([...alunos, response.data]);
+      if (alunos.length === 0) {
+        setSelectedAlunoId(response.data.id);
+      }
+      alert("Recruta matriculado com sucesso no Supabase!");
+    } catch (error) {
+      console.error("Erro ao cadastrar aluno:", error);
+      alert(error.response?.data?.error || "Erro ao matricular o aluno no servidor.");
+    }
+  };
+
+  const handleToggleMeta = async (alunoId, dia) => {
+    try {
+      const metaAtual = cronogramas[alunoId]?.find(item => item.dia === dia);
+      if (!metaAtual) return;
+
+      const novoStatus = !metaAtual.concluida; 
+      
+      await axios.put(`${API_URL}/cronogramas/${alunoId}/toggle`, { dia, concluida: novoStatus });
+
+      setCronogramas({
+        ...cronogramas,
+        [alunoId]: cronogramas[alunoId].map(item => 
+          item.dia === dia ? { ...item, concluida: novoStatus } : item
+        )
+      });
+    } catch (error) {
+      alert("Erro ao atualizar o status da meta no servidor.");
+    }
+  };
+
+  const handleLancarSimulado = async (alunoId) => {
     const notaNum = parseInt(inputNovaNotaSimulado);
     if (isNaN(notaNum) || notaNum < 0 || notaNum > 100) {
       return alert("Insira uma nota válida entre 0 e 100!");
     }
 
-    const alunosAtualizados = alunos.map(aluno => {
-      if (aluno.id === alunoId) {
-        return {
-          ...aluno,
-          simulados: [...aluno.simulados, notaNum]
-        };
-      }
-      return aluno;
-    });
+    try {
+      await axios.post(`${API_URL}/simulados`, { aluno_id: alunoId, nota: notaNum });
+      
+      setAlunos(alunos.map(aluno => {
+        if (aluno.id === alunoId) {
+          return { ...aluno, simulados: [...(aluno.simulados || []), notaNum] };
+        }
+        return aluno;
+      }));
 
-    setAlunos(alunosAtualizados);
-    setInputNovaNotaSimulado('');
-    alert("Nota do Simulado integrada ao gráfico de evolução!");
+      setInputNovaNotaSimulado('');
+      alert("Nota do Simulado integrada ao banco com sucesso!");
+    } catch (error) {
+      alert("Erro ao salvar a nota do simulado.");
+    }
   };
 
-  // --- SISTEMA DE LOGIN AUTENTICADO REAL ---
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     const username = loginUsername.trim().toLowerCase();
     const password = loginPassword;
 
-    if (username === 'admin' && password === 'admin123') {
-      setCurrentUser({ role: 'tutor', nome: 'Sgt. Silva (Tutor)' });
-      setIsAuthenticated(true);
-      setActiveTab('Dashboard');
-      return;
+    try {
+      const response = await axios.post(`${API_URL}/auth/login`, { usuario: username, senha: password });
+      
+      if (response.data && response.data.id) {
+        const user = response.data;
+        setCurrentUser(user);
+        setIsAuthenticated(true);
+        setActiveTab(user.role === 'tutor' ? 'Dashboard' : 'Início');
+      } else {
+        alert('Usuário ou senha incorretos!');
+      }
+    } catch (error) {
+      console.error(error);
+      if (error.response && error.response.status === 401) {
+        alert('Usuário ou senha incorretos! Verifique os dados.');
+      } else {
+        alert('Falha na autenticação. Verifique se o backend está online.');
+      }
     }
-
-    const alunoEncontrado = alunos.find(a => a.usuario === username && a.senha === password);
-    if (alunoEncontrado) {
-      setCurrentUser({ role: 'aluno', ...alunoEncontrado });
-      setIsAuthenticated(true);
-      setActiveTab('Início');
-      return;
-    }
-
-    alert('Usuário ou senha incorretos! Verifique as credenciais.');
   };
 
   const handleLogout = () => {
@@ -170,39 +186,44 @@ export default function App() {
     setLoginPassword('');
   };
 
-  // --- FUNÇÕES DA BANCA DE REDAÇÃO ---
-  const handleEnviarRedacao = () => {
-    if (!inputArquivoNome.trim()) return alert("Insira o nome do arquivo para simular o upload!");
+  const handleEnviarRedacao = async (arquivoObjeto) => {
+    if (!arquivoObjeto) return alert("Por favor, selecione um arquivo válido no seu computador!");
 
-    const novoEnvio = {
-      id: Date.now(),
-      alunoId: currentUser.id,
-      alunoNome: currentUser.nome,
-      tema: inputTemaSelecionado,
-      status: 'Aguardando Correção',
-      arquivo: inputArquivoNome.trim(),
-      nota: '',
-      feedback: ''
-    };
+    try {
+      const formData = new FormData();
+      formData.append('alunoId', currentUser.id);
+      formData.append('alunoNome', currentUser.nome);
+      formData.append('tema', inputTemaSelecionado);
+      formData.append('arquivo', arquivoObjeto);
 
-    setRedacoes([novoEnvio, ...redacoes]);
-    setInputArquivoNome('');
-    alert("Redação submetida com sucesso para a banca do tutor!");
+      const response = await axios.post(`${API_URL}/redacoes`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+
+      setRedacoes([response.data, ...redacoes]);
+      setInputArquivoNome('');
+      alert("Redação submetida com sucesso! O arquivo foi enviado diretamente para a nuvem do Supabase.");
+    } catch (error) {
+      console.error("Erro ao enviar redação:", error);
+      alert(error.response?.data?.error || "Erro ao efetuar o upload do arquivo para o servidor.");
+    }
   };
 
-  const handleSalvarCorrecao = (id, nota, feedback) => {
-    const redacoesAtualizadas = redacoes.map(red => {
-      if (red.id === id) {
-        return { ...red, status: 'Corrigido', nota, feedback };
-      }
-      return red;
-    });
-
-    setRedacoes(redacoesAtualizadas);
-    alert("Avaliação publicada com sucesso no painel do aluno!");
+  const handleSalvarCorrecao = async (id, nota, feedback) => {
+    try {
+      await axios.put(`${API_URL}/redacoes/${id}/correcao`, { nota, feedback });
+      
+      setRedacoes(redacoes.map(red => 
+        red.id === id ? { ...red, status: 'Corrigido', nota, feedback } : red
+      ));
+      alert("Avaliação publicada com sucesso!");
+    } catch (error) {
+      alert("Erro ao salvar correção.");
+    }
   };
 
-  // --- CONFIGURAÇÃO DOS MENUS BASEADO NA SESSÃO LOGADA ---
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
@@ -236,11 +257,12 @@ export default function App() {
     );
   }
 
-  const isTutor = currentUser.role === 'tutor';
+  const isTutor = currentUser?.role === 'tutor';
   const menuItens = isTutor ? [
     { label: 'Dashboard', icon: <LayoutDashboard size={20} /> },
     { label: 'Gerenciar Alunos', icon: <Users size={20} />, tabTarget: 'DashboardTutor' },
     { label: 'Banca de Redação', icon: <FilePlus size={20} />, tabTarget: 'CentralRedacoes' },
+    { label: 'Simulados & Ranking', icon: <Trophy size={20} />, tabTarget: 'EvolucaoSimulados' }, // <-- NOVA ABA DO TUTOR
     { label: 'Publicações', icon: <FilePlus size={20} /> },
   ] : [
     { label: 'Início', icon: <LayoutDashboard size={20} /> },
@@ -255,7 +277,6 @@ export default function App() {
   return (
     <div className="flex h-screen bg-slate-50 font-sans antialiased overflow-hidden">
       
-      {/* SIDEBAR COM SUPORTE A LOGOUT */}
       <aside className={`fixed inset-y-0 left-0 z-20 w-64 bg-white border-r border-slate-200 flex flex-col justify-between transform transition-transform duration-300 ease-in-out ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:relative lg:translate-x-0`}>
         <div>
           <div className="h-20 flex items-center justify-between px-4 border-b border-slate-800 bg-slate-900 text-white">
@@ -289,36 +310,42 @@ export default function App() {
         </div>
       </aside>
 
-      {/* PAINEL CENTRAL PRINCIPAL */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 shrink-0">
           <div className="flex items-center gap-4">
             <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 rounded-md text-slate-600 hover:bg-slate-100"><Menu size={24} /></button>
             <h2 className="text-xl font-semibold text-slate-800">
-              {activeTab === 'DashboardTutor' ? 'Gerenciar Alunos' : activeTab === 'CentralRedacoes' ? (isTutor ? 'Banca de Redação' : 'Minhas Redações') : activeTab === 'EvolucaoSimulados' ? 'Desempenho Geral' : activeTab}
+              {activeTab === 'DashboardTutor' ? 'Gerenciar Alunos' : activeTab === 'CentralRedacoes' ? (isTutor ? 'Banca de Redação' : 'Minhas Redações') : activeTab === 'EvolucaoSimulados' ? (isTutor ? 'Simulados & Ranking' : 'Desempenho Geral') : activeTab}
             </h2>
           </div>
-          <div className="text-sm font-medium text-slate-600">Olá, <span className="font-bold text-slate-800">{currentUser.nome}</span></div>
+          <div className="text-sm font-medium text-slate-600">Olá, <span className="font-bold text-slate-800">{currentUser?.nome}</span></div>
         </header>
 
         <main className="flex-1 overflow-y-auto p-6 bg-slate-50">
           <div className="max-w-7xl mx-auto">
 
-            {/* ==================== SEÇÃO INTERNA DO TUTOR ==================== */}
             {isTutor && activeTab === 'Dashboard' && (
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                <h3 className="text-lg font-bold text-slate-800">Visão Geral da Mentoria</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
-                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
-                    <p className="text-xs text-slate-400 font-bold uppercase">Credenciais Ativas</p>
-                    <p className="text-2xl font-bold text-slate-800 mt-1">{alunos.length} Recrutas</p>
+              <div className="space-y-6">
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                  <h3 className="text-lg font-bold text-slate-800">Visão Geral da Mentoria</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4">
+                    <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                      <p className="text-xs text-slate-400 font-bold uppercase">Credenciais Ativas</p>
+                      <p className="text-2xl font-bold text-slate-800 mt-1">{alunos.length} Recrutas</p>
+                    </div>
+                    <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                      <p className="text-xs text-slate-400 font-bold uppercase">Aguardando Correção</p>
+                      <p className="text-2xl font-bold text-amber-600 mt-1">
+                        {redacoes.filter(r => r.status === 'Aguardando Correção').length} Redações
+                      </p>
+                    </div>
                   </div>
-                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
-                    <p className="text-xs text-slate-400 font-bold uppercase">Aguardando Correção</p>
-                    <p className="text-2xl font-bold text-amber-600 mt-1">
-                      {redacoes.filter(r => r.status === 'Aguardando Correção').length} Redações
-                    </p>
-                  </div>
+                </div>
+
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                  <h3 className="text-base font-bold text-slate-800 mb-2">📢 Mural Informativo do Comando</h3>
+                  <p className="text-xs text-slate-400 mb-4">Publique ou remova avisos rápidos visíveis instantaneamente para todos os alunos logados.</p>
+                  <MuralAvisos role="tutor" avisos={avisos} setAvisos={setAvisos} />
                 </div>
               </div>
             )}
@@ -334,21 +361,33 @@ export default function App() {
                 inputNovaNotaSimulado={inputNovaNotaSimulado}
                 setInputNovaNotaSimulado={setInputNovaNotaSimulado}
                 handleLancarSimulado={handleLancarSimulado}
+                onCadastrarAluno={handleCadastrarAluno}
               />
             )}
 
             {isTutor && activeTab === 'Publicações' && (
-  <PublicacoesTutor 
-    conteudosPublicados={conteudosPublicados}
-    setConteudosPublicados={setConteudosPublicados}
-    modulosUnicos={modulosUnicos}
-  />
-)}
-            {/* ==================== SEÇÃO INTERNA DO ALUNO ==================== */}
+              <PublicacoesTutor 
+                conteudosPublicados={conteudosPublicados}
+                setConteudosPublicados={setConteudosPublicados}
+                modulosUnicos={modulosUnicos}
+              />
+            )}
+
             {!isTutor && activeTab === 'Início' && (
-              <div className="bg-gradient-to-r from-slate-800 to-slate-900 text-white p-6 rounded-2xl shadow-md border border-slate-700">
-                <h3 className="text-xl font-black uppercase tracking-tight">Status do Recruta: {currentUser.nome}</h3>
-                <p className="text-xs text-slate-400 mt-1">Sua conta está ativa. Siga as ordens do cronograma diário ao lado.</p>
+              <div className="space-y-6">
+                <div className="bg-gradient-to-r from-slate-800 to-slate-900 text-white p-6 rounded-2xl shadow-md border border-slate-700">
+                  <h3 className="text-xl font-black uppercase tracking-tight">Status do Recruta: {currentUser?.nome}</h3>
+                  <p className="text-xs text-slate-400 mt-1">Sua conta está activa. Siga as ordens do cronograma diário ao lado.</p>
+                </div>
+
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                  <h3 className="text-base font-bold text-slate-800 mb-1 flex items-center gap-2">
+                    <Megaphone size={18} className="text-blue-600 animate-bounce" /> 
+                    Quartel General: Ordens e Avisos do Dia
+                  </h3>
+                  <p className="text-xs text-slate-400 mb-4">Fique por dentro das atualizações e prazos importantes emitidos pela mentoria.</p>
+                  <MuralAvisos role="aluno" avisos={avisos} setAvisos={setAvisos} />
+                </div>
               </div>
             )}
 
@@ -356,7 +395,7 @@ export default function App() {
               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm max-w-4xl mx-auto animate-in fade-in duration-200">
                 <h3 className="text-lg font-bold text-slate-800 mb-6">Seu Roteiro de Estudos Individualizado</h3>
                 <div className="relative border-l-2 border-slate-100 ml-4 pl-6 space-y-6">
-                  {(cronogramas[currentUser.id] || []).map((item, index) => (
+                  {(cronogramas[currentUser?.id] || []).map((item, index) => (
                     <div key={index} className="relative">
                       <div className={`absolute -left-[31px] top-1 w-4 h-4 rounded-full border-2 border-white transition-colors duration-300 ${item.concluida ? 'bg-emerald-500' : 'bg-blue-600'}`} />
                       
@@ -368,7 +407,7 @@ export default function App() {
                         </div>
 
                         <button 
-                          onClick={() => handleToggleMeta(currentUser.id, item.dia)}
+                          onClick={() => handleToggleMeta(currentUser?.id, item.dia)}
                           className={`text-xs font-bold px-3.5 py-2 rounded-xl transition-all shadow-sm shrink-0 self-start sm:self-center uppercase tracking-wider active:scale-95 ${
                             item.concluida 
                               ? 'bg-emerald-100 text-emerald-800 border border-emerald-200 hover:bg-emerald-200' 
@@ -391,10 +430,9 @@ export default function App() {
               />
             )}
 
-            {/* ==================== TELA COMPARTILHADA DE REDAÇÕES ==================== */}
             {activeTab === 'CentralRedacoes' && (
               <CentralRedacoes 
-                role={currentUser.role}
+                role={currentUser?.role}
                 redacoes={redacoes}
                 handleEnviarRedacao={handleEnviarRedacao}
                 inputTemaSelecionado={inputTemaSelecionado}
@@ -402,15 +440,14 @@ export default function App() {
                 inputArquivoNome={inputArquivoNome}
                 setInputArquivoNome={setInputArquivoNome}
                 handleSalvarCorrecao={handleSalvarCorrecao}
-                currentAlunoId={currentUser.id}
+                currentAlunoId={currentUser?.id}
               />
             )}
 
-            {/* ==================== TELA DE GRÁFICO DE RENDIMENTO DO ALUNO ==================== */}
             {activeTab === 'EvolucaoSimulados' && (
               <EvolucaoSimulados 
-                role={currentUser.role}
-                alunoDados={currentUser?.role === 'aluno' ? alunos.find(a => a.id === currentUser.id) : null}
+                role={currentUser?.role}
+                alunoDados={currentUser}
                 inputNovaNota={inputNovaNotaSimulado}
                 setInputNovaNota={setInputNovaNotaSimulado}
                 onLancarSimulado={handleLancarSimulado}
@@ -421,7 +458,6 @@ export default function App() {
         </main>
       </div>
 
-      {/* MODAL DO PLAYER DE VÍDEO COMPARTILHADO */}
       {isVideoModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-slate-900 rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl">

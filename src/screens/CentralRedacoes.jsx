@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FileText, CheckCircle, Clock, Send, Star, MessageSquare, ClipboardList } from 'lucide-react';
+import { FileText, CheckCircle, Clock, Send, Star, MessageSquare, ClipboardList, Upload, File } from 'lucide-react';
 
 export default function CentralRedacoes({ 
   role, 
@@ -19,11 +19,37 @@ export default function CentralRedacoes({
   const [notaInput, setNotaInput] = useState('');
   const [feedbackInput, setFeedbackInput] = useState('');
 
+  // Estado local para armazenar a referência do arquivo selecionado pelo aluno
+  const [arquivoSelecionado, setArquivoSelecionado] = useState(null);
+
   const temasDisponiveis = [
     'A Crise do Sistema Penitenciário Brasileiro',
     'O papel das Polícias Militares na Segurança Pública',
     'Segurança Pública no Século XXI: Tecnologia e Desafios'
   ];
+
+  // Trata a seleção do arquivo via input do sistema operacional
+  const handleMudancaArquivo = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setArquivoSelecionado(file);
+      setInputArquivoNome(file.name); // Sincroniza o nome do arquivo com o estado global do App.jsx
+    }
+  };
+
+  // --- CORREÇÃO AQUI: Passando o arquivo binário real para a função global ---
+  const submeterEnvio = (e) => {
+    e.preventDefault();
+    if (!arquivoSelecionado) {
+      return alert("Por favor, selecione ou anexe um arquivo de redação válido!");
+    }
+    
+    // Dispara a função herdada do App.jsx passando o binário
+    handleEnviarRedacao(arquivoSelecionado);
+    
+    // Limpa referências locais pós-envio
+    setArquivoSelecionado(null);
+  };
 
   // --- VISÃO DO TUTOR (MESA DE CORREÇÃO) ---
   if (isTutor) {
@@ -50,7 +76,23 @@ export default function CentralRedacoes({
                     <div>
                       <h5 className="font-bold text-slate-800 text-sm">{red.alunoNome}</h5>
                       <p className="text-xs font-semibold text-slate-600 mt-0.5">{red.tema}</p>
-                      <p className="text-[11px] font-mono text-slate-400 mt-1">Arquivo: {red.arquivo}</p>
+                      
+                      {/* Transformado em link clicável real para o tutor abrir a folha de redação */}
+                      <p className="text-[11px] font-mono text-slate-400 mt-1 flex items-center gap-1">
+                        Arquivo: {' '}
+                        {red.arquivo_url ? (
+                          <a 
+                            href={red.arquivo_url} 
+                            target="_blank" 
+                            rel="noopener noreferrer" 
+                            className="text-blue-600 underline font-bold hover:text-blue-800 transition-colors"
+                          >
+                            Abrir Redação Anexada ↗
+                          </a>
+                        ) : (
+                          <span className="text-slate-500">{red.arquivo || 'Nenhum arquivo encontrado'}</span>
+                        )}
+                      </p>
                     </div>
                   </div>
 
@@ -121,32 +163,57 @@ export default function CentralRedacoes({
   }
 
   // --- VISÃO DO ALUNO (ENTREGA E HISTÓRICO DE NOTAS) ---
-  const minhasRedacoes = redacoes.filter(r => r.alunoId === currentAlunoId);
+  const minhasRedacoes = redacoes.filter(r => r.alunoId === currentAlunoId || r.aluno_id === currentAlunoId);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-in fade-in duration-200">
-      {/* Formulário de Envio Simulado */}
+      
+      {/* Formulário de Envio Real */}
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-fit">
         <h3 className="text-lg font-bold text-slate-800 mb-1 flex items-center gap-2">
           <Send className="text-emerald-600" size={18} /> Enviar Redação
         </h3>
         <p className="text-xs text-slate-500 mb-4">Escolha o tema correspondente à semana e envie o seu texto para correção do Sgt. Silva.</p>
         
-        <div className="space-y-4">
+        <form onSubmit={submeterEnvio} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Tema da Redação</label>
-            <select value={inputTemaSelecionado} onChange={(e) => setInputTemaSelecionado(e.target.value)} className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white font-medium">
+            <select value={inputTemaSelecionado} onChange={(e) => setInputTemaSelecionado(e.target.value)} className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm bg-white font-medium focus:outline-none">
               {temasDisponiveis.map((t, idx) => <option key={idx} value={t}>{t}</option>)}
             </select>
           </div>
+          
           <div>
-            <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Simular Anexo de Arquivo</label>
-            <input type="text" value={inputArquivoNome} onChange={(e) => setInputArquivoNome(e.target.value)} placeholder="Ex: redacao_tema_semana.pdf" className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <label className="block text-xs font-bold text-slate-600 uppercase mb-2">Anexar Documento de Texto</label>
+            
+            {/* Área de Dropzone estilizada com Tailwind */}
+            <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-slate-200 rounded-2xl cursor-pointer hover:bg-slate-50 hover:border-emerald-500 transition-all group">
+              <div className="flex flex-col items-center justify-center pt-5 pb-6 px-4 text-center">
+                <Upload size={24} className="text-slate-400 group-hover:text-emerald-600 transition-colors mb-2" />
+                <p className="text-xs text-slate-600 font-semibold">Clique para buscar o arquivo</p>
+                <p className="text-[10px] text-slate-400 mt-0.5">Suporta PDF, DOCX ou Imagens</p>
+              </div>
+              <input 
+                type="file" 
+                accept=".pdf,.docx,.doc,image/*" 
+                onChange={handleMudancaArquivo} 
+                className="hidden" 
+              />
+            </label>
+
+            {/* Alerta Visual de Arquivo Carregado */}
+            {inputArquivoNome && (
+              <div className="mt-3 p-2.5 bg-slate-50 border border-slate-100 rounded-xl flex items-center gap-2 text-xs text-slate-700 animate-in fade-in duration-150">
+                <File size={16} className="text-emerald-600 shrink-0" />
+                <span className="truncate font-mono font-medium">{inputArquivoNome}</span>
+              </div>
+            )}
           </div>
-          <button type="button" onClick={handleEnviarRedacao} className="w-full py-2.5 bg-emerald-600 text-white font-bold text-sm rounded-xl hover:bg-emerald-700 shadow-md transition-colors uppercase tracking-wider">
+
+          <button type="submit" className="w-full py-2.5 bg-emerald-600 text-white font-bold text-sm rounded-xl hover:bg-emerald-700 shadow-md transition-transform active:scale-95 uppercase tracking-wider">
             Submeter para Avaliação
           </button>
-        </div>
+        </form>
       </div>
 
       {/* Histórico do Aluno com Notas e Feedbacks Reais */}
@@ -161,7 +228,21 @@ export default function CentralRedacoes({
                 <div className="flex justify-between items-start gap-4">
                   <div>
                     <h4 className="font-bold text-slate-800 text-sm">{red.tema}</h4>
-                    <p className="text-[11px] text-slate-400 mt-0.5">Arquivo: {red.arquivo}</p>
+                    <p className="text-[11px] text-slate-400 mt-0.5 font-mono">
+                      Arquivo:{' '}
+                      {red.arquivo_url ? (
+                        <a 
+                          href={red.arquivo_url} 
+                          target="_blank" 
+                          rel="noopener noreferrer" 
+                          className="text-emerald-600 underline hover:text-emerald-800 transition-colors"
+                        >
+                          Visualizar Documento ↗
+                        </a>
+                      ) : (
+                        <span>{red.arquivo}</span>
+                      )}
+                    </p>
                   </div>
                   <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${red.status === 'Corrigido' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
                     {red.status}

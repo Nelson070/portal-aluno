@@ -1,174 +1,191 @@
 import React, { useState } from 'react';
-import { Plus, Video, FileText, FolderPlus, Trash2 } from 'lucide-react';
+import axios from 'axios';
+import { Video, FileText, Plus, Trash2 } from 'lucide-react';
 
-export default function PublicacoesTutor({ conteudosPublicados, setConteudosPublicados, modulosUnicos }) {
-  const [moduloInput, setModuloInput] = useState('');
-  const [moduloSelecionado, setModuloSelecionado] = useState(modulosUnicos[0] || 'Novo Módulo');
-  const [criarNovoModulo, setCriarNovoModulo] = useState(false);
-  
-  const [tituloInput, setTituloInput] = useState('');
-  const [tipoInput, setTipoInput] = useState('Videoaula');
-  const [anexoInput, setAnexoInput] = useState('');
+export default function PublicacoesTutor({
+  conteudosPublicados,
+  setConteudosPublicados,
+  modulosUnicos
+}) {
+  const [modulo, setModulo] = useState('');
+  const [novoModulo, setNovoModulo] = useState('');
+  const [titulo, setTitulo] = useState('');
+  const [tipo, setTipo] = useState('Videoaula / Live gravada');
+  const [videoUrl, setVideoUrl] = useState(''); // <-- Novo estado para o Link do YouTube
+  const [arquivo, setArquivo] = useState(null);
+  const [loading, setLoading] = useState(false);
 
-  const handlePublicarConteudo = (e) => {
+  const API_URL = 'http://localhost:5000/api';
+
+  const handlePublicar = async (e) => {
     e.preventDefault();
-    if (!tituloInput.trim()) return alert("Insira o título da aula/material!");
+    const moduloFinal = modulo === 'NOVO' ? novoModulo.trim() : modulo;
 
-    const escopoModulo = criarNovoModulo ? moduloInput.trim() : moduloSelecionado;
-    if (!escopoModulo) return alert("Defina ou selecione um módulo válido!");
+    if (!moduloFinal || !titulo.trim()) {
+      return alert("Preencha o módulo e o título do conteúdo!");
+    }
 
-    const novoConteudo = {
-      modulo: escopoModulo.startsWith('Módulo') ? escopoModulo : `Módulo - ${escopoModulo}`,
-      titulo: tituloInput.trim(),
-      tipo: tipoInput,
-      anexoNome: anexoInput.trim() || null
-    };
+    setLoading(true);
 
-    setConteudosPublicados([...conteudosPublicados, novoConteudo]);
-    
-    // Limpa campos
-    setTituloInput('');
-    setAnexoInput('');
-    alert("Conteúdo publicado com sucesso e disponível na área dos alunos!");
+    try {
+      const formData = new FormData();
+      formData.append('modulo', moduloFinal);
+      formData.append('titulo', titulo.trim());
+      formData.append('tipo', tipo);
+      formData.append('video_url', videoUrl.trim()); // <-- Envia o link do YouTube
+
+      if (arquivo) {
+        formData.append('arquivo', arquivo);
+      }
+
+      const response = await axios.post(`${API_URL}/conteudos`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+
+      setConteudosPublicados([response.data, ...conteudosPublicados]);
+      setTitulo('');
+      setVideoUrl('');
+      setArquivo(null);
+      alert("Conteúdo publicado com sucesso!");
+    } catch (error) {
+      console.error(error);
+      alert(error.response?.data?.error || "Erro ao publicar conteúdo.");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleRemoverConteudo = (index) => {
-    if (confirm("Deseja remover este conteúdo publicado?")) {
-      const novaLista = conteudosPublicados.filter((_, idx) => idx !== index);
-      setConteudosPublicados(novaLista);
+  const handleDeletar = async (id) => {
+    if (!confirm("Deseja realmente remover este conteúdo da grade?")) return;
+
+    try {
+      await axios.delete(`${API_URL}/conteudos/${id}`);
+      setConteudosPublicados(conteudosPublicados.filter(c => c.id !== id));
+      alert("Conteúdo removido!");
+    } catch (error) {
+      alert("Erro ao remover conteúdo.");
     }
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        {/* FORMULÁRIO DE CADASTRO */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-fit">
-          <h3 className="text-base font-black text-slate-800 uppercase tracking-tight mb-1">Publicar Conteúdo</h3>
-          <p className="text-xs text-slate-400 mb-4">Adicione videoaulas e materiais em PDF diretamente nos módulos de estudo.</p>
-          
-          <form onSubmit={handlePublicarConteudo} className="space-y-4">
-            {/* Seletor de Módulo */}
-            <div>
-              <div className="flex justify-between items-center mb-1">
-                <label className="block text-xs font-bold text-slate-600 uppercase">Módulo</label>
-                <button 
-                  type="button" 
-                  onClick={() => setCriarNovoModulo(!criarNovoModulo)} 
-                  className="text-[11px] font-bold text-blue-600 hover:underline"
-                >
-                  {criarNovoModulo ? "Selecionar Existente" : "+ Criar Novo Módulo"}
-                </button>
-              </div>
+    <div className="space-y-6">
+      <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <h3 className="text-lg font-bold text-slate-800 mb-1">Publicar Aulas e Materiais</h3>
+        <p className="text-xs text-slate-500 mb-6">Adicione videoaulas via link do YouTube e anexe PDFs de apoio para os alunos.</p>
 
-              {criarNovoModulo ? (
-                <input 
-                  type="text" 
-                  value={moduloInput}
-                  onChange={(e) => setModuloInput(e.target.value)}
-                  placeholder="Ex: Módulo 03 - Direito Penal"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none"
-                  required
-                />
-              ) : (
-                <select 
-                  value={moduloSelecionado} 
-                  onChange={(e) => setModuloSelecionado(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white focus:ring-2 focus:ring-blue-600 focus:outline-none font-medium"
-                >
-                  {modulosUnicos.map((mod, i) => (
-                    <option key={i} value={mod}>{mod}</option>
-                  ))}
-                  {modulosUnicos.length === 0 && <option value="Módulo 01 - Geral">Módulo 01 - Geral</option>}
-                </select>
-              )}
-            </div>
-
-            {/* Título da Aula */}
+        <form onSubmit={handlePublicar} className="space-y-4 max-w-2xl">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Título da Publicação</label>
-              <input 
-                type="text" 
-                value={tituloInput}
-                onChange={(e) => setTituloInput(e.target.value)}
-                placeholder="Ex: Aula 02 - Inquérito Policial Militar"
-                className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none"
+              <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Módulo</label>
+              <select
+                value={modulo}
+                onChange={(e) => setModulo(e.target.value)}
+                className="w-full p-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none"
                 required
-              />
-            </div>
-
-            {/* Tipo de Mídia */}
-            <div>
-              <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Tipo de Conteúdo</label>
-              <select 
-                value={tipoInput} 
-                onChange={(e) => setTipoInput(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white focus:ring-2 focus:ring-blue-600 focus:outline-none font-medium"
               >
-                <option value="Videoaula">📹 Videoaula / Live gravada</option>
-                <option value="Material em PDF">📄 Material de Apoio (PDF / Link)</option>
+                <option value="">Selecione um módulo...</option>
+                {modulosUnicos.map((m, i) => (
+                  <option key={i} value={m}>{m}</option>
+                ))}
+                <option value="NOVO">+ Criar Novo Módulo...</option>
               </select>
             </div>
 
-            {/* Nome do Anexo opcional */}
-            <div>
-              <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Nome do Anexo (Opcional)</label>
-              <input 
-                type="text" 
-                value={anexoInput}
-                onChange={(e) => setAnexoInput(e.target.value)}
-                placeholder="Ex: resumo_aula_02.pdf"
-                className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none font-mono text-xs"
-              />
-            </div>
-
-            <button 
-              type="submit" 
-              className="w-full py-2.5 bg-blue-600 text-white font-bold text-sm rounded-xl hover:bg-blue-700 flex items-center justify-center gap-1.5 shadow-sm transition-transform active:scale-95"
-            >
-              <Plus size={16}/> Liberar Conteúdo
-            </button>
-          </form>
-        </div>
-
-        {/* LISTAGEM DOS CONTEÚDOS ATUAIS */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm lg:col-span-2">
-          <h3 className="text-base font-black text-slate-800 uppercase tracking-tight mb-1">Materiais e Aulas Ativas</h3>
-          <p className="text-xs text-slate-400 mb-6">Esta é a grade de aulas que os recrutas estão assistindo no painel deles.</p>
-
-          <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2">
-            {conteudosPublicados.map((conteudo, index) => (
-              <div key={index} className="flex items-center justify-between p-3 bg-slate-50 border border-slate-100 rounded-xl hover:bg-slate-100/70 transition-colors">
-                <div className="flex items-start gap-3">
-                  <div className={`p-2.5 rounded-lg shrink-0 ${conteudo.tipo === 'Videoaula' ? 'bg-blue-50 text-blue-600' : 'bg-emerald-50 text-emerald-600'}`}>
-                    {conteudo.tipo === 'Videoaula' ? <Video size={18}/> : <FileText size={18}/>}
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-bold text-slate-400 bg-white border px-1.5 py-0.5 rounded uppercase">{conteudo.modulo}</span>
-                    <h4 className="text-sm font-bold text-slate-800 mt-1">{conteudo.titulo}</h4>
-                    {conteudo.anexoNome && (
-                      <p className="text-xs text-slate-500 font-mono mt-0.5">📂 Anexo: {conteudo.anexoNome}</p>
-                    )}
-                  </div>
-                </div>
-
-                <button 
-                  onClick={() => handleRemoverConteudo(index)}
-                  className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors"
-                  title="Remover Aula"
-                >
-                  <Trash2 size={16} />
-                </button>
+            {modulo === 'NOVO' && (
+              <div>
+                <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Nome do Novo Módulo</label>
+                <input
+                  type="text"
+                  value={novoModulo}
+                  onChange={(e) => setNovoModulo(e.target.value)}
+                  placeholder="Ex: Módulo 01 - Direito Penal"
+                  className="w-full p-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none"
+                  required
+                />
               </div>
-            ))}
-
-            {conteudosPublicados.length === 0 && (
-              <p className="text-xs text-slate-400 text-center py-12">Nenhum conteúdo publicado ainda.</p>
             )}
           </div>
-        </div>
 
+          <div>
+            <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Título da Publicação</label>
+            <input
+              type="text"
+              value={titulo}
+              onChange={(e) => setTitulo(e.target.value)}
+              placeholder="Ex: Aula 01 - Inquérito Policial"
+              className="w-full p-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Tipo de Conteúdo</label>
+            <select
+              value={tipo}
+              onChange={(e) => setTipo(e.target.value)}
+              className="w-full p-2.5 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none"
+            >
+              <option>Videoaula / Live gravada</option>
+              <option>Material em PDF / Apostila</option>
+              <option>Link Externo / Questões</option>
+            </select>
+          </div>
+
+          {/* NOVO CAMPO: LINK DO YOUTUBE */}
+          <div>
+            <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Link do Vídeo no YouTube (Não Listado)</label>
+            <input
+              type="url"
+              value={videoUrl}
+              onChange={(e) => setVideoUrl(e.target.value)}
+              placeholder="Ex: https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+              className="w-full p-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none font-mono"
+            />
+          </div>
+
+          {/* ANEXO DE PDF / MATERIAL COMPLEMENTAR LEVE */}
+          <div>
+            <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Anexar PDF de Apoio (Opcional - máx 50MB)</label>
+            <input
+              type="file"
+              onChange={(e) => setArquivo(e.target.files[0])}
+              className="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm transition-colors shadow-md disabled:opacity-50"
+          >
+            {loading ? 'Publicando...' : '+ Liberar Conteúdo na Grade'}
+          </button>
+        </form>
+      </div>
+
+      {/* LISTA DE CONTEÚDOS JÁ PUBLICADOS */}
+      <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <h4 className="font-bold text-slate-800 text-base mb-4">Grade de Conteúdos Liberados</h4>
+        <div className="space-y-3">
+          {conteudosPublicados.map((item) => (
+            <div key={item.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100">
+              <div className="flex items-center gap-3">
+                {item.tipo.includes('Video') ? <Video className="text-blue-600 shrink-0" size={20} /> : <FileText className="text-emerald-600 shrink-0" size={20} />}
+                <div>
+                  <span className="text-[10px] font-bold uppercase text-slate-400">{item.modulo}</span>
+                  <p className="text-sm font-bold text-slate-800">{item.titulo}</p>
+                  {item.video_url && <p className="text-xs text-blue-500 font-mono truncate max-w-xs">{item.video_url}</p>}
+                </div>
+              </div>
+              <button onClick={() => handleDeletar(item.id)} className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
+                <Trash2 size={18} />
+              </button>
+            </div>
+          ))}
+          {conteudosPublicados.length === 0 && (
+            <p className="text-xs text-slate-400 text-center py-4">Nenhum conteúdo publicado até o momento.</p>
+          )}
+        </div>
       </div>
     </div>
   );

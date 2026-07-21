@@ -1,19 +1,27 @@
-import React, { useState } from 'react';
-import { Plus, ShieldAlert, Key, UserCheck, Calendar } from 'lucide-react';
-import EvolucaoSimulados from './EvolucaoSimulados'; // Importação essencial para renderizar o gráfico
+import React, { useState, useEffect } from 'react';
+import { Plus, Calendar } from 'lucide-react';
+import axios from 'axios'; 
+import EvolucaoSimulados from './EvolucaoSimulados';
+
+// Lista padrão de dias da semana
+const DIAS_DA_SEMANA = [
+  'Segunda-feira', 'Terça-feira', 'Quarta-feira', 
+  'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'
+];
 
 export default function CronogramaTutor({
-  alunos,
+  alunos = [],
   setAlunos,
-  cronogramas,
+  cronogramas = {},
   setCronogramas,
   selectedAlunoId,
   setSelectedAlunoId,
-  inputNovaNotaSimulado,     // Recebendo o estado do App.jsx
-  setInputNovaNotaSimulado,  // Recebendo a função do App.jsx
-  handleLancarSimulado       // Recebendo a função de submit do App.jsx
+  inputNovaNotaSimulado,     
+  setInputNovaNotaSimulado,  
+  handleLancarSimulado,      
+  onCadastrarAluno           
 }) {
-  // Estados para criação de novos usuários (alunos)
+  // Estados para criação de novos usuários (modal)
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [novoNome, setNovoNome] = useState('');
   const [novoUsuario, setNovoUsuario] = useState('');
@@ -24,60 +32,85 @@ export default function CronogramaTutor({
   const [materiaInput, setMateriaInput] = useState('');
   const [metaInput, setMetaInput] = useState('');
 
-  // Função para o Tutor criar um Usuário de Aluno real
-  const handleCriarUsuario = () => {
-    if (!novoNome || !novoUsuario || !novaSenha) {
+  const API_URL = 'http://localhost:5000/api';
+
+  // 🚀 BUSCA O CRONOGRAMA DO ALUNO SELECIONADO SEMPRE QUE SELECIONAR OU ENTRAR
+  useEffect(() => {
+    if (selectedAlunoId) {
+      carregarCronogramaAluno(selectedAlunoId);
+    }
+  }, [selectedAlunoId]);
+
+  const carregarCronogramaAluno = async (alunoId) => {
+    try {
+      const response = await axios.get(`${API_URL}/cronogramas/${alunoId}`);
+      setCronogramas(prev => ({
+        ...prev,
+        [alunoId]: response.data
+      }));
+    } catch (error) {
+      console.error("Erro ao carregar cronograma no tutor:", error);
+    }
+  };
+
+  const handleCriarUsuario = async () => {
+    if (!novoNome.trim() || !novoUsuario.trim() || !novaSenha.trim()) {
       alert("Preencha todas as credenciais do novo recruta!");
       return;
     }
 
-    const novoId = novoUsuario.trim().toLowerCase();
-
-    // Adiciona na lista de usuários ativos
-    setAlunos([
-      ...alunos,
-      { id: novoId, nome: novoNome, usuario: novoId, senha: novaSenha, status: 'Ativo' }
-    ]);
-
-    // Inicializa o banco de cronograma vazio para esse usuário
-    setCronogramas({
-      ...cronogramas,
-      [novoId]: [
-        { dia: 'Segunda-feira', materia: 'A definir', meta: 'Nenhuma meta lançada.', concluida: false },
-        { dia: 'Terça-feira', materia: 'A definir', meta: 'Nenhuma meta lançada.', concluida: false },
-        { dia: 'Quarta-feira', materia: 'A definir', meta: 'Nenhuma meta lançada.', concluida: false },
-        { dia: 'Quinta-feira', materia: 'A definir', meta: 'Nenhuma missão lançada.', concluida: false },
-        { dia: 'Sexta-feira', materia: 'A definir', meta: 'Nenhuma missão lançada.', concluida: false },
-        { dia: 'Sábado', materia: 'A definir', meta: 'Nenhuma missão lançada.', concluida: false },
-        { dia: 'Domingo', materia: 'A definir', meta: 'Nenhuma missão lançada.', concluida: false },
-      ]
+    await onCadastrarAluno({
+      nome: novoNome.trim(),
+      usuario: novoUsuario.trim().toLowerCase(),
+      senha: novaSenha
     });
 
-    // Limpa os campos e fecha o modal
-    setNovoNome(''); setNovoUsuario(''); setNovaSenha('');
+    setNovoNome(''); 
+    setNovoUsuario(''); 
+    setNovaSenha('');
     setIsModalOpen(false);
-    alert("Usuário e esqueleto de cronograma gerados com sucesso!");
   };
 
-  // Função para salvar a meta diretamente no usuário selecionado
-  const handleAtualizarMeta = () => {
-    if (!materiaInput || !metaInput) return alert("Insira a matéria e as missões do dia!");
+  // 🚀 SALVA/ATUALIZA A META NO SUPABASE E RECARREGA A LISTA
+  const handleAtualizarMeta = async () => {
+    if (!selectedAlunoId) return alert("Selecione um recruta na tabela acima primeiro!");
+    if (!materiaInput.trim() || !metaInput.trim()) return alert("Insira a matéria e as missões do dia!");
 
-    const roteiroAtualizado = cronogramas[selectedAlunoId].map(item => {
-      if (item.dia === diaSelecionado) {
-        return { ...item, materia: materiaInput, meta: metaInput };
-      }
-      return item;
-    });
+    try {
+      await axios.put(`${API_URL}/cronogramas/${selectedAlunoId}/atualizar`, {
+        dia_semana: diaSelecionado,
+        materia: materiaInput.trim(),
+        meta: metaInput.trim()
+      });
 
-    setCronogramas({
-      ...cronogramas,
-      [selectedAlunoId]: roteiroAtualizado
-    });
+      alert(`Roteiro de ${diaSelecionado} salvo com sucesso!`);
+      
+      // Recarrega os dados atualizados do banco
+      await carregarCronogramaAluno(selectedAlunoId);
 
-    setMateriaInput(''); setMetaInput('');
-    alert("Roteiro do dia salvo na conta do aluno!");
+      setMateriaInput(''); 
+      setMetaInput('');
+    } catch (error) {
+      console.error("Erro ao atualizar o cronograma:", error);
+      alert(error.response?.data?.error || "Erro ao conectar com o servidor para salvar a meta.");
+    }
   };
+
+  // Auxiliar para montar a listagem completa da semana
+  const obterRoteiroCompleto = () => {
+    const roteiroDoAluno = cronogramas[selectedAlunoId] || [];
+    return DIAS_DA_SEMANA.map(dia => {
+      const tarefa = roteiroDoAluno.find(t => (t.dia_semana || t.dia) === dia);
+      return {
+        dia,
+        materia: (tarefa?.materia && tarefa.materia !== 'A definir') ? tarefa.materia : 'Nenhuma matéria definida',
+        meta: (tarefa?.meta && tarefa.meta !== 'Nenhuma meta lançada.') ? tarefa.meta : 'Sem missões ou roteiros vinculados para este dia.'
+      };
+    });
+  };
+
+  const roteiroParaExibir = selectedAlunoId ? obterRoteiroCompleto() : [];
+  const alunoSelecionadoObj = alunos.find(a => a.id === selectedAlunoId);
 
   return (
     <div className="space-y-6">
@@ -110,7 +143,6 @@ export default function CronogramaTutor({
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
               {alunos.map((aluno) => {
-                // Cálculo dinâmico da porcentagem de metas cumpridas
                 const totalMetas = cronogramas[aluno.id]?.length || 7;
                 const concluidas = cronogramas[aluno.id]?.filter(m => m.concluida).length || 0;
                 const porcentagem = Math.round((concluidas / totalMetas) * 100);
@@ -120,7 +152,6 @@ export default function CronogramaTutor({
                     <td className="p-3 pl-4 font-semibold text-slate-800">{aluno.nome}</td>
                     <td className="p-3 font-mono text-xs text-blue-600 font-bold">{aluno.usuario || aluno.id}</td>
                     
-                    {/* Barra de Progresso Reativa */}
                     <td className="p-3 min-w-[140px]">
                       <div className="flex items-center gap-2">
                         <div className="w-24 bg-slate-200 h-2 rounded-full overflow-hidden shrink-0">
@@ -158,24 +189,46 @@ export default function CronogramaTutor({
         {/* Painel de Cadastro */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-fit">
           <h4 className="font-bold text-slate-800 text-base mb-1">Lançar Missões Diárias</h4>
-          <p className="text-xs text-slate-500 mb-4">Editando a conta de: <span className="font-bold text-blue-600">{alunos.find(a => a.id === selectedAlunoId)?.nome}</span></p>
+          <p className="text-xs text-slate-500 mb-4">
+            Editing a conta de: <span className="font-bold text-blue-600">{alunoSelecionadoObj?.nome || 'Selecione um recruta'}</span>
+          </p>
 
           <div className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Dia Selecionado</label>
-              <select value={diaSelecionado} onChange={(e) => setDiaSelecionado(e.target.value)} className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white font-medium">
-                <option>Segunda-feira</option><option>Terça-feira</option><option>Quarta-feira</option><option>Quinta-feira</option><option>Sexta-feira</option><option>Sábado</option><option>Domingo</option>
+              <select 
+                value={diaSelecionado} 
+                onChange={(e) => setDiaSelecionado(e.target.value)} 
+                className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm bg-white font-medium focus:outline-none"
+              >
+                {DIAS_DA_SEMANA.map(dia => <option key={dia} value={dia}>{dia}</option>)}
               </select>
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Matéria / Tópico</label>
-              <input type="text" value={materiaInput} onChange={(e) => setMateriaInput(e.target.value)} placeholder="Ex: Legislação Extravagante" className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              <input 
+                type="text" 
+                value={materiaInput} 
+                onChange={(e) => setMateriaInput(e.target.value)} 
+                placeholder="Ex: Legislação Extravagante" 
+                className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none" 
+              />
             </div>
             <div>
               <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Roteiro de Estudos (Meta)</label>
-              <textarea rows="3" value={metaInput} onChange={(e) => setMetaInput(e.target.value)} placeholder="Ex: Resolver 40 questões da banca..." className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+              <textarea 
+                rows="3" 
+                value={metaInput} 
+                onChange={(e) => setMetaInput(e.target.value)} 
+                placeholder="Ex: Resolver 40 questões da banca..." 
+                className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none"
+              />
             </div>
-            <button type="button" onClick={handleAtualizarMeta} className="w-full py-2.5 bg-blue-600 text-white font-bold text-sm rounded-xl shadow-sm hover:bg-blue-700 transition-colors">
+            <button 
+              type="button" 
+              onClick={handleAtualizarMeta} 
+              className="w-full py-2.5 bg-blue-600 text-white font-bold text-sm rounded-xl shadow-sm hover:bg-blue-700 transition-colors"
+            >
               Vincular Meta ao Usuário
             </button>
           </div>
@@ -185,39 +238,46 @@ export default function CronogramaTutor({
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm lg:col-span-2">
           <h4 className="font-bold text-slate-800 text-base border-b pb-2 mb-4 flex items-center gap-2">
             <Calendar size={18} className="text-blue-600" /> 
-            Roteiro Atual da Conta: <span className="text-blue-600">{alunos.find(a => a.id === selectedAlunoId)?.nome}</span>
+            Roteiro Atual da Conta: <span className="text-blue-600">{alunoSelecionadoObj?.nome || 'Nenhum selecionado'}</span>
           </h4>
-          <div className="space-y-4">
-            {cronogramas[selectedAlunoId]?.map((item, index) => (
-              <div key={index} className="flex border-b border-slate-50 pb-3 last:border-none gap-4">
-                <div className="w-32 shrink-0 font-bold text-sm text-slate-400">{item.dia}</div>
-                <div>
-                  <p className="text-sm font-bold text-slate-800">{item.materia}</p>
-                  <p className="text-xs text-slate-600 mt-0.5">{item.meta}</p>
+          <div className="space-y-4 max-h-[380px] overflow-y-auto pr-1">
+            {selectedAlunoId && roteiroParaExibir.map((item, index) => (
+              <div key={index} className="flex border-b border-slate-50 pb-3 last:border-none gap-4 items-start">
+                <div className="w-32 shrink-0 font-bold text-xs text-slate-400 bg-slate-50 p-2 rounded-lg text-center">{item.dia}</div>
+                <div className="flex-1">
+                  <p className={`text-sm font-bold ${item.materia === 'Nenhuma matéria definida' ? 'text-slate-400 italic' : 'text-slate-800'}`}>
+                    {item.materia}
+                  </p>
+                  <p className={`text-xs mt-0.5 ${item.materia === 'Nenhuma matéria definida' ? 'text-slate-400' : 'text-slate-600'}`}>
+                    {item.meta}
+                  </p>
                 </div>
               </div>
             ))}
+            {!selectedAlunoId && (
+              <p className="text-xs text-slate-400 text-center py-6">
+                Selecione um aluno acima clicando em "Configurar Metas" para inspecionar os roteiros.
+              </p>
+            )}
           </div>
         </div>
       </div>
 
-      {/* ======================================================== */}
-      {/* ÁREA DE ACOMPANHAMENTO GRÁFICO NA MESA DO TUTOR           */}
-      {/* ======================================================== */}
+      {/* ÁREA DE ACOMPANHAMENTO GRÁFICO NA MESA DO TUTOR */}
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
         <h3 className="font-bold text-slate-800 text-base mb-4 flex items-center gap-2">
-          📊 Evolução Gráfica de: <span className="text-blue-600">{alunos.find(a => a.id === selectedAlunoId)?.nome}</span>
+          📊 Evolução Gráfica de: <span className="text-blue-600">{alunoSelecionadoObj?.nome || 'Nenhum selecionado'}</span>
         </h3>
         <EvolucaoSimulados 
           role="tutor"
-          alunoDados={alunos.find(a => a.id === selectedAlunoId)}
+          alunoDados={alunoSelecionadoObj}
           inputNovaNota={inputNovaNotaSimulado}
           setInputNovaNota={setInputNovaNotaSimulado}
           onLancarSimulado={handleLancarSimulado}
         />
       </div>
 
-      {/* MODAL DE CRIAÇÃO DE CREDENCIAIS (REAL) */}
+      {/* MODAL DE CRIAÇÃO DE CREDENCIAIS */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-150">
@@ -227,19 +287,49 @@ export default function CronogramaTutor({
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Nome do Aluno</label>
-                <input type="text" value={novoNome} onChange={(e) => setNovoNome(e.target.value)} placeholder="Ex: Roberto Alves" className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none" />
+                <input 
+                  type="text" 
+                  value={novoNome} 
+                  onChange={(e) => setNovoNome(e.target.value)} 
+                  placeholder="Ex: Roberto Alves" 
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none" 
+                />
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Usuário (Login de entrada)</label>
-                <input type="text" value={novoUsuario} onChange={(e) => setNovoUsuario(e.target.value)} placeholder="Ex: roberto.pm" className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none font-mono" />
+                <input 
+                  type="text" 
+                  value={novoUsuario} 
+                  onChange={(e) => setNovoUsuario(e.target.value)} 
+                  placeholder="Ex: roberto.pm" 
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none font-mono" 
+                />
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Senha Provisória</label>
-                <input type="text" value={novaSenha} onChange={(e) => setNovaSenha(e.target.value)} placeholder="Ex: pmma2026" className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none font-mono" />
+                <input 
+                  type="text" 
+                  value={novaSenha} 
+                  onChange={(e) => setNovaSenha(e.target.value)} 
+                  placeholder="Ex: pmma2026" 
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none font-mono" 
+                />
               </div>
               <div className="flex gap-2 pt-2">
-                <button onClick={() => setIsModalOpen(false)} className="flex-1 py-2 bg-slate-100 text-slate-700 font-semibold rounded-xl text-sm">Cancelar</button>
-                <button onClick={handleCriarUsuario} className="flex-1 py-2 bg-blue-600 text-white font-semibold rounded-xl text-sm">Salvar Credenciais</button>
+                <button 
+                  type="button" 
+                  onClick={() => setIsModalOpen(false)} 
+                  className="flex-1 py-2 bg-slate-100 text-slate-700 font-semibold rounded-xl text-sm hover:bg-slate-200 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button 
+                  type="button" 
+                  onClick={handleCriarUsuario} 
+                  className="flex-1 py-2 bg-blue-600 text-white font-semibold rounded-xl text-sm hover:bg-blue-700 transition-colors"
+                >
+                  Salvar Credenciais
+                </button>
               </div>
             </div>
           </div>
