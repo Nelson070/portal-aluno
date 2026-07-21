@@ -5,7 +5,7 @@ import CronogramaTutor from './screens/CronogramaTutor';
 import AulasAluno from './screens/AulasAluno';
 import CentralRedacoes from './screens/CentralRedacoes';
 import EvolucaoSimulados from './screens/EvolucaoSimulados';
-import PublicacoesTutor from './screens/Publicacoestutor';
+import PublicacoesTutor from './screens/PublicacoesTutor';
 import MuralAvisos from './components/MuralAvisos';
 
 import { 
