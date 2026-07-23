@@ -3,7 +3,7 @@ import axios from 'axios';
 import { Trophy, Award, Medal, Plus, Send, ExternalLink, FileText, X, UserCheck } from 'lucide-react';
 
 export default function EvolucaoSimulados({ role, alunoDados }) {
-  const API_URL = 'http://localhost:5000/api';
+const API_URL = import.meta.env.VITE_API_URL || 'https://comando-mental-backend.onrender.com/api';
 
   const [simulados, setSimulados] = useState([]);
   const [selectedSimuladoId, setSelectedSimuladoId] = useState('');

@@ -32,7 +32,7 @@ export default function CronogramaTutor({
   const [materiaInput, setMateriaInput] = useState('');
   const [metaInput, setMetaInput] = useState('');
 
-  const API_URL = 'http://localhost:5000/api';
+const API_URL = import.meta.env.VITE_API_URL || 'https://comando-mental-backend.onrender.com/api';
 
   // 🚀 BUSCA O CRONOGRAMA DO ALUNO SELECIONADO SEMPRE QUE SELECIONAR OU ENTRAR
   useEffect(() => {

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { Megaphone, Trash2, Clock, User } from 'lucide-react';
 
-const API_URL = 'http://localhost:5000/api';
+const API_URL = import.meta.env.VITE_API_URL || 'https://comando-mental-backend.onrender.com/api';
 
 export default function MuralAvisos({ role, avisos, setAvisos }) {
   const [novoAviso, setNovoAviso] = useState('');
