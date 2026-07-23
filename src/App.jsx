@@ -284,7 +284,7 @@ export default function App() {
               <img src={logoImg} alt="Comando Mental" className="h-12 w-12 rounded-xl object-cover border border-slate-700 shadow-md" />
               <div className="flex flex-col leading-tight">
                 <span className="text-sm font-black tracking-wider text-slate-100 uppercase">Comando Mental</span>
-                <span className="text-[10px] font-bold text-slate-400 tracking-widest uppercase">Mentoria PM</span>
+                <span className="text-[10px] font-bold text-slate-400 tracking-widest uppercase">Carreiras Policiais</span>
               </div>
             </div>
             <button onClick={() => setSidebarOpen(false)} className="lg:hidden p-1 rounded-md text-slate-400 hover:bg-slate-800"><X size={20}/></button>

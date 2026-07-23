@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Calendar } from 'lucide-react';
+import { Plus, Calendar, Edit } from 'lucide-react'; // 🚀 Edit adicionado aqui
 import axios from 'axios'; 
 import EvolucaoSimulados from './EvolucaoSimulados';
 
@@ -27,12 +27,18 @@ export default function CronogramaTutor({
   const [novoUsuario, setNovoUsuario] = useState('');
   const [novaSenha, setNovaSenha] = useState('');
 
+  // 🚀 ESTADOS PARA A EDIÇÃO DE CREDENCIAIS
+  const [modalEditarOpen, setModalEditarOpen] = useState(false);
+  const [alunoEditando, setAlunoEditando] = useState(null);
+  const [editUsuario, setEditUsuario] = useState('');
+  const [editSenha, setEditSenha] = useState('');
+
   // Estados para edição de cronograma individual
   const [diaSelecionado, setDiaSelecionado] = useState('Segunda-feira');
   const [materiaInput, setMateriaInput] = useState('');
   const [metaInput, setMetaInput] = useState('');
 
-const API_URL = import.meta.env.VITE_API_URL || 'https://comando-mental-backend.onrender.com/api';
+  const API_URL = import.meta.env.VITE_API_URL || 'https://comando-mental-backend.onrender.com/api';
 
   // 🚀 BUSCA O CRONOGRAMA DO ALUNO SELECIONADO SEMPRE QUE SELECIONAR OU ENTRAR
   useEffect(() => {
@@ -69,6 +75,32 @@ const API_URL = import.meta.env.VITE_API_URL || 'https://comando-mental-backend.
     setNovoUsuario(''); 
     setNovaSenha('');
     setIsModalOpen(false);
+  };
+
+  // 🚀 FUNÇÃO PARA SALVAR A EDIÇÃO DAS CREDENCIAIS NO BACKEND
+  const handleSalvarEdicao = async (e) => {
+    e.preventDefault();
+    if (!editUsuario.trim() || !editSenha.trim()) {
+      return alert("Preencha o usuário e a nova senha.");
+    }
+
+    try {
+      const response = await axios.put(`${API_URL}/alunos/${alunoEditando.id}`, {
+        usuario: editUsuario,
+        senha: editSenha,
+      });
+
+      // Atualiza a lista de alunos na tela com os novos dados sem precisar recarregar a página
+      setAlunos(alunos.map(aluno => 
+        aluno.id === alunoEditando.id ? response.data : aluno
+      ));
+
+      alert("Credenciais atualizadas com sucesso!");
+      setModalEditarOpen(false);
+    } catch (error) {
+      console.error("Erro ao atualizar credenciais:", error);
+      alert(error.response?.data?.error || "Erro ao atualizar aluno.");
+    }
   };
 
   // 🚀 SALVA/ATUALIZA A META NO SUPABASE E RECARREGA A LISTA
@@ -165,16 +197,32 @@ const API_URL = import.meta.env.VITE_API_URL || 'https://comando-mental-backend.
                     </td>
 
                     <td className="p-3 pr-4 text-right">
-                      <button 
-                        onClick={() => setSelectedAlunoId(aluno.id)}
-                        className={`text-xs font-bold px-3 py-1.5 rounded-lg border transition-all ${
-                          selectedAlunoId === aluno.id 
-                            ? 'bg-blue-50 text-blue-700 border-blue-200' 
-                            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                        }`}
-                      >
-                        Configurar Metas
-                      </button>
+                      {/* 🚀 Botão de Editar e Configurar Metas juntos */}
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          onClick={() => {
+                            setAlunoEditando(aluno);
+                            setEditUsuario(aluno.usuario || '');
+                            setEditSenha(''); // A senha vem em branco por segurança, force a digitar uma nova
+                            setModalEditarOpen(true);
+                          }}
+                          className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                          title="Editar Credenciais do Aluno"
+                        >
+                          <Edit size={18} />
+                        </button>
+
+                        <button 
+                          onClick={() => setSelectedAlunoId(aluno.id)}
+                          className={`text-xs font-bold px-3 py-1.5 rounded-lg border transition-all ${
+                            selectedAlunoId === aluno.id 
+                              ? 'bg-blue-50 text-blue-700 border-blue-200' 
+                              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          Configurar Metas
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -190,7 +238,7 @@ const API_URL = import.meta.env.VITE_API_URL || 'https://comando-mental-backend.
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-fit">
           <h4 className="font-bold text-slate-800 text-base mb-1">Lançar Missões Diárias</h4>
           <p className="text-xs text-slate-500 mb-4">
-            Editing a conta de: <span className="font-bold text-blue-600">{alunoSelecionadoObj?.nome || 'Selecione um recruta'}</span>
+            Editando a conta de: <span className="font-bold text-blue-600">{alunoSelecionadoObj?.nome || 'Selecione um recruta'}</span>
           </p>
 
           <div className="space-y-4">
@@ -332,6 +380,59 @@ const API_URL = import.meta.env.VITE_API_URL || 'https://comando-mental-backend.
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* 🚀 MODAL DE EDIÇÃO DE CREDENCIAIS (NOVO) */}
+      {modalEditarOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-150">
+            <h3 className="text-lg font-bold text-slate-800 mb-1">Editar Credenciais</h3>
+            <p className="text-xs text-slate-500 mb-5">
+              Alterando dados do recruta: <strong className="text-slate-700">{alunoEditando?.nome}</strong>
+            </p>
+
+            <form onSubmit={handleSalvarEdicao} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Novo Usuário / Login</label>
+                <input
+                  type="text"
+                  value={editUsuario}
+                  onChange={(e) => setEditUsuario(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Nova Senha</label>
+                <input
+                  type="text"
+                  value={editSenha}
+                  onChange={(e) => setEditSenha(e.target.value)}
+                  placeholder="Digite a nova senha..."
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                />
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setModalEditarOpen(false)}
+                  className="flex-1 py-2 bg-slate-100 text-slate-700 font-semibold rounded-xl text-sm hover:bg-slate-200 transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="flex-1 py-2 bg-blue-600 text-white font-semibold rounded-xl text-sm hover:bg-blue-700 shadow-sm transition-colors"
+                >
+                  Salvar Alterações
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
