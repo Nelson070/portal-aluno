@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Calendar, Edit } from 'lucide-react'; // 🚀 Edit adicionado aqui
+import { Plus, Calendar, Edit, Trash2 } from 'lucide-react'; // 🚀 Trash2 adicionado aqui
 import axios from 'axios'; 
 import EvolucaoSimulados from './EvolucaoSimulados';
 
@@ -21,26 +21,22 @@ export default function CronogramaTutor({
   handleLancarSimulado,      
   onCadastrarAluno           
 }) {
-  // Estados para criação de novos usuários (modal)
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [novoNome, setNovoNome] = useState('');
   const [novoUsuario, setNovoUsuario] = useState('');
   const [novaSenha, setNovaSenha] = useState('');
 
-  // 🚀 ESTADOS PARA A EDIÇÃO DE CREDENCIAIS
   const [modalEditarOpen, setModalEditarOpen] = useState(false);
   const [alunoEditando, setAlunoEditando] = useState(null);
   const [editUsuario, setEditUsuario] = useState('');
   const [editSenha, setEditSenha] = useState('');
 
-  // Estados para edição de cronograma individual
   const [diaSelecionado, setDiaSelecionado] = useState('Segunda-feira');
   const [materiaInput, setMateriaInput] = useState('');
   const [metaInput, setMetaInput] = useState('');
 
   const API_URL = import.meta.env.VITE_API_URL || 'https://comando-mental-backend.onrender.com/api';
 
-  // 🚀 BUSCA O CRONOGRAMA DO ALUNO SELECIONADO SEMPRE QUE SELECIONAR OU ENTRAR
   useEffect(() => {
     if (selectedAlunoId) {
       carregarCronogramaAluno(selectedAlunoId);
@@ -77,7 +73,6 @@ export default function CronogramaTutor({
     setIsModalOpen(false);
   };
 
-  // 🚀 FUNÇÃO PARA SALVAR A EDIÇÃO DAS CREDENCIAIS NO BACKEND
   const handleSalvarEdicao = async (e) => {
     e.preventDefault();
     if (!editUsuario.trim() || !editSenha.trim()) {
@@ -90,7 +85,6 @@ export default function CronogramaTutor({
         senha: editSenha,
       });
 
-      // Atualiza a lista de alunos na tela com os novos dados sem precisar recarregar a página
       setAlunos(alunos.map(aluno => 
         aluno.id === alunoEditando.id ? response.data : aluno
       ));
@@ -103,7 +97,29 @@ export default function CronogramaTutor({
     }
   };
 
-  // 🚀 SALVA/ATUALIZA A META NO SUPABASE E RECARREGA A LISTA
+  // 🚀 NOVA FUNÇÃO: Excluir Aluno
+  const handleExcluirAluno = async (id, nome) => {
+    const confirmar = window.confirm(`⚠️ TEM CERTEZA que deseja excluir o recruta ${nome}?\nTodos os dados dele serão apagados e ele perderá o acesso ao portal.`);
+    if (!confirmar) return;
+
+    try {
+      await axios.delete(`${API_URL}/alunos/${id}`);
+      
+      // Remove da lista na tela
+      setAlunos(alunos.filter(aluno => aluno.id !== id));
+      
+      // Se o aluno que estava selecionado para metas for apagado, limpa a seleção
+      if (selectedAlunoId === id) {
+        setSelectedAlunoId(null);
+      }
+      
+      alert("Recruta excluído com sucesso!");
+    } catch (error) {
+      console.error("Erro ao excluir aluno:", error);
+      alert("Erro ao excluir o aluno. Tente novamente.");
+    }
+  };
+
   const handleAtualizarMeta = async () => {
     if (!selectedAlunoId) return alert("Selecione um recruta na tabela acima primeiro!");
     if (!materiaInput.trim() || !metaInput.trim()) return alert("Insira a matéria e as missões do dia!");
@@ -116,10 +132,7 @@ export default function CronogramaTutor({
       });
 
       alert(`Roteiro de ${diaSelecionado} salvo com sucesso!`);
-      
-      // Recarrega os dados atualizados do banco
       await carregarCronogramaAluno(selectedAlunoId);
-
       setMateriaInput(''); 
       setMetaInput('');
     } catch (error) {
@@ -128,7 +141,6 @@ export default function CronogramaTutor({
     }
   };
 
-  // Auxiliar para montar a listagem completa da semana
   const obterRoteiroCompleto = () => {
     const roteiroDoAluno = cronogramas[selectedAlunoId] || [];
     return DIAS_DA_SEMANA.map(dia => {
@@ -162,7 +174,6 @@ export default function CronogramaTutor({
           </button>
         </div>
 
-        {/* Tabela Real de Usuários */}
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -197,13 +208,22 @@ export default function CronogramaTutor({
                     </td>
 
                     <td className="p-3 pr-4 text-right">
-                      {/* 🚀 Botão de Editar e Configurar Metas juntos */}
                       <div className="flex items-center justify-end gap-2">
+                        {/* 🚀 BOTÃO DE EXCLUIR */}
+                        <button
+                          onClick={() => handleExcluirAluno(aluno.id, aluno.nome)}
+                          className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                          title="Excluir Aluno"
+                        >
+                          <Trash2 size={18} />
+                        </button>
+
+                        {/* BOTÃO DE EDITAR */}
                         <button
                           onClick={() => {
                             setAlunoEditando(aluno);
                             setEditUsuario(aluno.usuario || '');
-                            setEditSenha(''); // A senha vem em branco por segurança, force a digitar uma nova
+                            setEditSenha(''); 
                             setModalEditarOpen(true);
                           }}
                           className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
@@ -212,6 +232,7 @@ export default function CronogramaTutor({
                           <Edit size={18} />
                         </button>
 
+                        {/* BOTÃO DE CONFIGURAR METAS */}
                         <button 
                           onClick={() => setSelectedAlunoId(aluno.id)}
                           className={`text-xs font-bold px-3 py-1.5 rounded-lg border transition-all ${
@@ -232,9 +253,7 @@ export default function CronogramaTutor({
         </div>
       </div>
 
-      {/* SEÇÃO 2: GERENCIADOR DE CRONOGRAMA VINCULADO OU USUÁRIO ATIVO */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Painel de Cadastro */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-fit">
           <h4 className="font-bold text-slate-800 text-base mb-1">Lançar Missões Diárias</h4>
           <p className="text-xs text-slate-500 mb-4">
@@ -282,7 +301,6 @@ export default function CronogramaTutor({
           </div>
         </div>
 
-        {/* Listagem em Tempo Real do Aluno Ativo */}
         <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm lg:col-span-2">
           <h4 className="font-bold text-slate-800 text-base border-b pb-2 mb-4 flex items-center gap-2">
             <Calendar size={18} className="text-blue-600" /> 
@@ -311,7 +329,6 @@ export default function CronogramaTutor({
         </div>
       </div>
 
-      {/* ÁREA DE ACOMPANHAMENTO GRÁFICO NA MESA DO TUTOR */}
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
         <h3 className="font-bold text-slate-800 text-base mb-4 flex items-center gap-2">
           📊 Evolução Gráfica de: <span className="text-blue-600">{alunoSelecionadoObj?.nome || 'Nenhum selecionado'}</span>
@@ -325,7 +342,6 @@ export default function CronogramaTutor({
         />
       </div>
 
-      {/* MODAL DE CRIAÇÃO DE CREDENCIAIS */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-150">
@@ -384,7 +400,6 @@ export default function CronogramaTutor({
         </div>
       )}
 
-      {/* 🚀 MODAL DE EDIÇÃO DE CREDENCIAIS (NOVO) */}
       {modalEditarOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-150">

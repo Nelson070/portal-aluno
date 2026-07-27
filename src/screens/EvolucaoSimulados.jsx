@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { Trophy, Award, Medal, Plus, Send, ExternalLink, FileText, X, UserCheck } from 'lucide-react';
+import { Trophy, Award, Medal, Plus, Send, ExternalLink, FileText, X, UserCheck, Trash2 } from 'lucide-react'; // 🚀 Trash2 importado
 
 export default function EvolucaoSimulados({ role, alunoDados }) {
-const API_URL = import.meta.env.VITE_API_URL || 'https://comando-mental-backend.onrender.com/api';
+  const API_URL = import.meta.env.VITE_API_URL || 'https://comando-mental-backend.onrender.com/api';
 
   const [simulados, setSimulados] = useState([]);
   const [selectedSimuladoId, setSelectedSimuladoId] = useState('');
@@ -37,6 +37,8 @@ const API_URL = import.meta.env.VITE_API_URL || 'https://comando-mental-backend.
   useEffect(() => {
     if (selectedSimuladoId) {
       carregarRanking(selectedSimuladoId);
+    } else {
+      setRanking([]); // Limpa o ranking se não tiver simulado selecionado
     }
   }, [selectedSimuladoId]);
 
@@ -91,7 +93,33 @@ const API_URL = import.meta.env.VITE_API_URL || 'https://comando-mental-backend.
     }
   };
 
-  // Tutor lança ou corrige nota de um aluno diretamente
+  // 🚀 NOVA FUNÇÃO: Excluir Simulado
+  const handleExcluirSimulado = async () => {
+    if (!selectedSimuladoId) return;
+    const simuladoAtual = simulados.find(s => s.id === selectedSimuladoId);
+    
+    const confirmar = window.confirm(`⚠️ TEM CERTEZA que deseja excluir permanentemente o "${simuladoAtual?.titulo}"?\nIsso apagará este simulado e todo o ranking associado a ele.`);
+    if (!confirmar) return;
+
+    try {
+      await axios.delete(`${API_URL}/simulados-semanais/${selectedSimuladoId}`);
+      
+      const novaLista = simulados.filter(s => s.id !== selectedSimuladoId);
+      setSimulados(novaLista);
+      
+      if (novaLista.length > 0) {
+        setSelectedSimuladoId(novaLista[0].id);
+      } else {
+        setSelectedSimuladoId('');
+      }
+      
+      alert("Simulado removido com sucesso!");
+    } catch (err) {
+      console.error("Erro ao excluir simulado:", err);
+      alert("Erro ao excluir o simulado.");
+    }
+  };
+
   const handleTutorLancarNota = async (e) => {
     e.preventDefault();
     if (!selectedSimuladoId) return alert("Selecione um simulado!");
@@ -119,7 +147,6 @@ const API_URL = import.meta.env.VITE_API_URL || 'https://comando-mental-backend.
     }
   };
 
-  // Aluno envia seu próprio resultado
   const handleSubmeterResultado = async (e) => {
     e.preventDefault();
     if (!selectedSimuladoId) return alert("Selecione um simulado!");
@@ -146,7 +173,6 @@ const API_URL = import.meta.env.VITE_API_URL || 'https://comando-mental-backend.
 
   const simuladoAtivo = simulados.find(s => s.id === selectedSimuladoId);
 
-  // Trata link do Google Forms para modo de incorporação
   const getEmbedFormUrl = (url) => {
     if (!url) return '';
     if (url.includes('docs.google.com/forms')) {
@@ -201,16 +227,29 @@ const API_URL = import.meta.env.VITE_API_URL || 'https://comando-mental-backend.
           <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
             <h4 className="font-bold text-slate-800 text-base mb-3">Simulado Selecionado</h4>
 
-            <select
-              value={selectedSimuladoId}
-              onChange={(e) => setSelectedSimuladoId(e.target.value)}
-              className="w-full p-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 bg-slate-50 mb-4 focus:outline-none"
-            >
-              {simulados.map((s) => (
-                <option key={s.id} value={s.id}>{s.titulo}</option>
-              ))}
-              {simulados.length === 0 && <option>Nenhum simulado disponível</option>}
-            </select>
+            {/* 🚀 CAIXA DE SELEÇÃO + BOTÃO DE EXCLUIR */}
+            <div className="flex gap-2 mb-4">
+              <select
+                value={selectedSimuladoId}
+                onChange={(e) => setSelectedSimuladoId(e.target.value)}
+                className="flex-1 p-2.5 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 bg-slate-50 focus:outline-none"
+              >
+                {simulados.map((s) => (
+                  <option key={s.id} value={s.id}>{s.titulo}</option>
+                ))}
+                {simulados.length === 0 && <option value="">Nenhum simulado disponível</option>}
+              </select>
+
+              {role === 'tutor' && selectedSimuladoId && (
+                <button
+                  onClick={handleExcluirSimulado}
+                  className="p-2.5 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 border border-red-200 rounded-xl transition-colors shrink-0 flex items-center justify-center"
+                  title="Excluir Simulado"
+                >
+                  <Trash2 size={18} />
+                </button>
+              )}
+            </div>
 
             {/* BOTAO PARA ABRIR SIMULADO INCORPORADO OU EXTERNO */}
             {simuladoAtivo?.link_prova && (
